@@ -54,6 +54,7 @@ extension IslandTab {
         case .today: return IslandModel.shared.modules.contains(.today) || LiveCenter.shared.alarmPending
         case .drop: return IslandModel.shared.modules.contains(.drop)
         case .spaces: return P.spaces
+        case .clips: return P.clipsTab
         case .recent: return P.undo
         case .focus, .shelf, .devices, .help: return true
         }
