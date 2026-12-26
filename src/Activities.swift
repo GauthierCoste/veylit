@@ -41,6 +41,8 @@ final class Activities: NSObject, QLPreviewPanelDataSource {
     var remaining: TimeInterval { paused > 0 ? paused : max(0, end - now.timeIntervalSince1970) }
     var running: Bool { end > now.timeIntervalSince1970 && paused == 0 }
     var hasTimer: Bool { end > 0 || paused > 0 || completed }
+    /// A session is under way, paused or not.
+    var inSession: Bool { hasTimer && !completed }
     var progress: Double { total > 0 ? min(1, max(0, 1 - remaining / total)) : 0 }
     var timerText: String {
         let n = Int(ceil(remaining))

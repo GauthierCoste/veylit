@@ -73,16 +73,35 @@ final class FocusTasks {
     private(set) var ticked: Set<UUID> = []
     private(set) var gone: Gone?
     private(set) var latest: UUID?
-    private(set) var unreadable = false
+    enum Trouble { case unreadable, unsaved }
+    private(set) var trouble: Trouble?
 
-    var draft = "" { didSet { released() } }
-    var editing: UUID? = nil { didSet { released() } }
+    var draft = "" { didSet { keyPressed() } }
+    /// The keyboard is in the field for a new task.
+    var typing = false { didSet { released() } }
+    private(set) var editing: UUID? { didSet { released() } }
+    var editingTitle = ""
     var datePicking: UUID? = nil { didSet { released() } }
-    var minutes = min(180, max(5, Int(P.double("focusMinutes", 25)))) { didSet { P.set(Double(minutes), "focusMinutes") } }
+    nonisolated static let usualMinutes = 25
+    var minutes = min(180, max(5, Int(P.double("focusMinutes", Double(usualMinutes))))) { didSet { P.set(Double(minutes), "focusMinutes") } }
 
     /// Someone is in the middle of something, so the island shouldn't close under them.
-    var holding: Bool { !draft.isEmpty || editing != nil || datePicking != nil }
+    var holding: Bool {
+        guard !Activities.shared.privacy else { return false }
+        return (typing && (!draft.isEmpty || justTyped)) || editing != nil || datePicking != nil
+    }
     private func released() { if !holding { IslandController.shared?.closeSoon() } }
+
+    /// Leaves time to think of the next task before the island closes on an empty field.
+    private func keyPressed() {
+        justTyped = true
+        typedWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.justTyped = false; self?.released() }
+        typedWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4, execute: work)
+    }
+    @ObservationIgnored private var justTyped = false
+    @ObservationIgnored private var typedWork: DispatchWorkItem?
 
     @ObservationIgnored private var goneWork: DispatchWorkItem?
     @ObservationIgnored private var canSave = true
@@ -107,6 +126,15 @@ final class FocusTasks {
         guard !title.isEmpty else { return }
         change(id) { $0.title = title }
     }
+    func beginRename(_ task: FocusTask) {
+        finishRename()
+        editingTitle = task.title; editing = task.id
+    }
+    func finishRename(saving: Bool = true) {
+        guard let id = editing else { return }
+        editing = nil
+        if saving { rename(id, editingTitle) }
+    }
     func setDue(_ id: UUID, _ day: Day?) { change(id) { $0.due = day } }
 
     private func change(_ id: UUID, _ edit: (inout FocusTask) -> Void) {
@@ -123,6 +151,7 @@ final class FocusTasks {
 
     func remove(_ id: UUID, completed: Bool) {
         settle()
+        if editing == id { finishRename() }
         ticked.remove(id)
         guard let i = tasks.firstIndex(where: { $0.id == id }) else { return }
         withAnimation(Motion.pick(Motion.morph)) {
@@ -130,7 +159,6 @@ final class FocusTasks {
             gone = Gone(task: tasks.remove(at: i), completed: completed, session: linked ? session?.id : nil)
             if linked { session?.task = nil }
         }
-        if editing == id { editing = nil }
         if datePicking == id { datePicking = nil }
         save()
         goneWork?.cancel()
@@ -147,23 +175,25 @@ final class FocusTasks {
             // `counted` stays put, so the time since then goes to this task after all.
             if let s = session, s.id == back.session, s.task == nil { session?.task = back.task.id }
         }
+        settle()
         save()
     }
 
     // MARK: time spent
 
     func spent(on task: FocusTask, now: Date) -> TimeInterval {
-        guard let s = session, s.task == task.id else { return task.spent }
-        return task.spent + max(0, Activities.shared.elapsed(at: now) - s.counted)
+        session?.task == task.id ? task.spent + uncounted(at: now) : task.spent
     }
+    /// Time on the clock that hasn't gone to a task yet.
+    private func uncounted(at now: Date) -> TimeInterval { max(0, Activities.shared.elapsed(at: now) - (session?.counted ?? 0)) }
 
     /// Gives the time so far to the task being timed. Call before anything changes the timer or the task.
     func settle(now: Date = Date()) {
-        guard let s = session, let id = s.task, let i = tasks.firstIndex(where: { $0.id == id }) else { return }
-        let elapsed = Activities.shared.elapsed(at: now)
-        guard elapsed > s.counted else { return }
-        tasks[i].spent += elapsed - s.counted
-        session?.counted = elapsed
+        guard let id = session?.task, let i = tasks.firstIndex(where: { $0.id == id }) else { return }
+        let extra = uncounted(at: now)
+        guard extra > 0 else { return }
+        tasks[i].spent += extra
+        session?.counted += extra
         save()
     }
 
@@ -173,7 +203,7 @@ final class FocusTasks {
     /// Starts a session on this task, or moves the one that's running over to it.
     func focus(on id: UUID) {
         let a = Activities.shared
-        guard a.hasTimer, !a.completed else { return a.start(minutes: minutes, task: id) }
+        guard a.inSession else { return a.start(minutes: minutes, task: id) }
         settle()
         withAnimation(Motion.pick(Motion.morph)) {
             if session == nil { session = Session(task: nil, counted: 0, minutes: minutes) }
@@ -196,9 +226,9 @@ final class FocusTasks {
             tasks = saved.tasks
             session = Activities.shared.hasTimer ? saved.session : nil
         } catch {
-            unreadable = true
             let kept = Self.folder.appendingPathComponent("tasks-unreadable-\(Int(Date().timeIntervalSince1970)).json")
             canSave = (try? fm.moveItem(at: Self.file, to: kept)) != nil
+            trouble = canSave ? .unreadable : .unsaved
         }
     }
 
@@ -206,7 +236,8 @@ final class FocusTasks {
         guard canSave, let data = try? JSONEncoder().encode(Saved(tasks: tasks, session: session)) else { return }
         let fm = FileManager.default
         try? fm.createDirectory(at: Self.folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        try? data.write(to: Self.file, options: .atomic)
+        do { try data.write(to: Self.file, options: .atomic) } catch { trouble = .unsaved; return }
+        if trouble == .unsaved { trouble = nil }
         try? fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: Self.file.path)
     }
 }

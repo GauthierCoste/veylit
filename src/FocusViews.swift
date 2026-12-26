@@ -12,11 +12,12 @@ struct FocusCard: View {
     }
     /// How many tasks show before the list scrolls.
     @MainActor private static var shown: Int { Activities.shared.hasTimer ? 3 : 4 }
+    @MainActor static var scrolls: Bool { !Activities.shared.privacy && FocusTasks.shared.listed.count > shown }
     @MainActor private static var listHeight: CGFloat {
         let n = FocusTasks.shared.listed.count
         return n == 0 ? 0 : CGFloat(min(n, shown)) * (row + gap) - gap + (n > shown ? more : 0)
     }
-    @MainActor private static var hasNotice: Bool { FocusTasks.shared.gone != nil || FocusTasks.shared.unreadable }
+    @MainActor private static var hasNotice: Bool { FocusTasks.shared.gone != nil || FocusTasks.shared.trouble != nil }
     @MainActor static var height: CGFloat {
         guard !Activities.shared.privacy else { return timerHeight + Space.s }
         return timerHeight + rule + row + (listHeight == 0 ? 0 : gap + listHeight) + (hasNotice ? gap + row : 0)
@@ -133,7 +134,7 @@ struct FocusCard: View {
     // MARK: tasks
 
     private var list: some View {
-        let t = FocusTasks.shared, tasks = t.listed, scrolls = tasks.count > Self.shown
+        let t = FocusTasks.shared, tasks = t.listed, scrolls = Self.scrolls
         return ScrollViewReader { scroller in
             ScrollView(.vertical) {
                 VStack(spacing: Self.gap) { ForEach(tasks) { TaskRow(task: $0).frame(height: Self.row).id($0.id) } }
@@ -155,7 +156,7 @@ struct FocusCard: View {
                 Button("Undo") { FocusTasks.shared.undo() }.buttonStyle(ChipButtonStyle()).help("Undo (⌘Z)").accessibilityLabel("Bring back \(gone.task.title)")
             }
         } else {
-            Label("Your tasks couldn't be read. The old file was kept.", systemImage: "exclamationmark.triangle.fill")
+            Label(FocusTasks.shared.trouble == .unsaved ? "Your tasks can't be saved. They'll be gone when Veylit quits." : "Your tasks couldn't be read. The old file was kept.", systemImage: "exclamationmark.triangle.fill")
                 .font(.system(size: 12)).foregroundStyle(Ink.alarm).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -171,6 +172,8 @@ private struct AddTaskRow: View {
             TextField("New task", text: $t.draft, prompt: Text("Add a task").foregroundStyle(Ink.secondary)).textFieldStyle(.plain).font(.system(size: 13))
                 .focused($typing)
                 .onSubmit { t.add(t.draft); t.draft = ""; typing = true }
+                .onChange(of: typing) { _, now in t.typing = now }
+                .onDisappear { t.typing = false }
         }
     }
 }
@@ -189,12 +192,11 @@ private struct TickButton: View {
 private struct TaskRow: View {
     let task: FocusTask
     @State private var hover = false
-    @State private var text = ""
     @FocusState private var typing: Bool
 
     var body: some View {
         let t = FocusTasks.shared, spent = t.spent(on: task, now: Activities.shared.now)
-        let switching = Activities.shared.hasTimer && !Activities.shared.completed
+        let switching = Activities.shared.inSession
         HStack(spacing: 4) {
             TickButton(task: task)
             title
@@ -224,20 +226,17 @@ private struct TaskRow: View {
     }
 
     private func rename() {
-        text = task.title
-        FocusTasks.shared.editing = task.id
+        FocusTasks.shared.beginRename(task)
+        IslandController.shared?.takeKeyboard()
         DispatchQueue.main.async { typing = true }
     }
-    private func finish(saving: Bool) {
-        guard FocusTasks.shared.editing == task.id else { return }
-        if saving { FocusTasks.shared.rename(task.id, text) }
-        FocusTasks.shared.editing = nil
-    }
+    private func finish(saving: Bool) { if FocusTasks.shared.editing == task.id { FocusTasks.shared.finishRename(saving: saving) } }
 
     @ViewBuilder private var title: some View {
-        let ticked = FocusTasks.shared.ticked.contains(task.id)
-        if FocusTasks.shared.editing == task.id {
-            TextField("Task name", text: $text).textFieldStyle(.plain).font(.system(size: 13)).focused($typing)
+        @Bindable var t = FocusTasks.shared
+        let ticked = t.ticked.contains(task.id)
+        if t.editing == task.id {
+            TextField("Task name", text: $t.editingTitle).textFieldStyle(.plain).font(.system(size: 13)).focused($typing)
                 .onSubmit { finish(saving: true) }
                 .onExitCommand { finish(saving: false) }
                 .onChange(of: typing) { _, now in if !now { finish(saving: true) } }

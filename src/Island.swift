@@ -309,6 +309,9 @@ final class IslandController {
     /// nothing to type in while it's closed. This passes it on to the app you were in.
     func passKeyboardOn() { if model.mode != .expanded { panel.yieldKeyboard() } }
 
+    /// A right click doesn't bring the keyboard to the island by itself.
+    func takeKeyboard() { panel.makeKey() }
+
     func toggle() {
         if model.mode == .expanded { return collapse() }
         if Help.announce() { return open(.help) }
@@ -353,8 +356,8 @@ final class IslandController {
                 haptic(.alignment)
                 withAnimation(Motion.pick(Motion.morph)) { model.nudge = 0 }
             }
-        } else if model.mode == .expanded && model.tab == .focus {
-            return   // the task list scrolls
+        } else if model.mode == .expanded && model.tab == .focus && FocusCard.scrolls {
+            return
         } else if abs(scrollY) > 60 && abs(scrollY) > abs(scrollX) * 1.4 {
             scrollConsumed = true
             if scrollY < 0 { expand(pinned: true) } else { collapse() }

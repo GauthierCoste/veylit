@@ -442,7 +442,7 @@ struct IslandHeader: View {
             .buttonStyle(IconButtonStyle(size: 28))
             .help(model.pinned ? "Unpin" : "Keep open")
             Menu {
-                Button("Shortcuts and Gestures") { model.select(.help) }
+                Button("Shortcuts and Gestures") { IslandController.shared?.open(.help) }
                 Divider()
                 Button("Settings…") { AppDelegate.shared?.openSettings() }.keyboardShortcut(",", modifiers: .command)
             } label: {

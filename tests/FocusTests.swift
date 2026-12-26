@@ -47,6 +47,8 @@ let folder = root.appendingPathComponent("Focus"), file = folder.appendingPathCo
 
     startOver(); x = task("A"); a.start(minutes: 25, task: x.id); pass(10); a.togglePause(); pass(60); a.togglePause(); finish()
     check(spent(x) == 25, "a pause isn't counted")
+    startOver(); x = task("A"); a.start(minutes: 25, task: x.id); pass(10); a.togglePause(); t.settle()
+    check(spent(x) == 10, "nor while it lasts")
 
     startOver(); x = task("A"); a.start(minutes: 25, task: x.id); pass(70); a.tick()
     check(a.completed && spent(x) == 25, "asleep past the end, only the session counts")
@@ -79,6 +81,25 @@ let folder = root.appendingPathComponent("Focus"), file = folder.appendingPathCo
     startOver(); x = task("A"); a.start(minutes: 25, task: x.id); pass(10); t.remove(x.id, completed: true); a.reset(); a.start(minutes: 25); t.undo(); finish()
     check(spent(x) == 10, "nor join a later session")
 
+    startOver(); x = task("A"); a.start(minutes: 25, task: x.id); pass(10); t.remove(x.id, completed: true); finish(); t.undo()
+    check(spent(x) == 25 && FocusTasks().tasks[0].spent == t.tasks[0].spent, "undone after the session ended, the rest is saved at once")
+
+    print("Renaming, and staying open")
+    startOver(); x = task("A"); y = task("B")
+    t.beginRename(x); t.editingTitle = "A, renamed"; t.beginRename(y)
+    check(t.tasks[0].title == "A, renamed" && t.editing == y.id, "going from one title to the next keeps the first")
+    t.editingTitle = "B, renamed"; t.remove(y.id, completed: true)
+    check(t.gone?.task.title == "B, renamed" && t.editing == nil, "completing a task keeps the title being typed")
+    t.beginRename(x); t.editingTitle = "No"; t.finishRename(saving: false)
+    check(t.tasks[0].title == "A, renamed", "Esc leaves it as it was")
+    a.privacy = false
+    t.draft = "Call"; check(!t.holding, "a draft left behind doesn't hold the island open")
+    t.typing = true; check(t.holding, "one being typed does")
+    a.privacy = true; check(!t.holding, "nothing does in Privacy mode")
+    a.privacy = false; t.draft = ""; check(t.holding, "after adding one, there's time for the next")
+    RunLoop.main.run(until: Date().addingTimeInterval(4.3)); check(!t.holding, "then an empty field lets go")
+    t.typing = false; a.privacy = true
+
     startOver(); x = task("A"); t.tick(x.id); t.tick(x.id)
     RunLoop.main.run(until: Date().addingTimeInterval(1))
     check(t.tasks.count == 1, "unticked in time, it stays")
@@ -101,9 +122,13 @@ let folder = root.appendingPathComponent("Focus"), file = folder.appendingPathCo
     try! Data("{ broken".utf8).write(to: file)
     let broken = FocusTasks()
     let kept = (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.first { $0.hasPrefix("tasks-unreadable") }
-    check(broken.unreadable && broken.tasks.isEmpty && kept != nil, "a file that can't be read is said so, and kept")
+    check(broken.trouble == .unreadable && broken.tasks.isEmpty && kept != nil, "a file that can't be read is said so, and kept")
     broken.add("New")
     check(kept.flatMap { try? String(contentsOf: folder.appendingPathComponent($0), encoding: .utf8) } == "{ broken" && FocusTasks().tasks.map(\.title) == ["New"], "new tasks go to a new file")
+    try! FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+    broken.add("Unsaved"); check(broken.trouble == .unsaved, "says so when tasks can't be saved")
+    try! FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+    broken.add("Saved"); check(broken.trouble == nil && FocusTasks().tasks.count == 3, "and stops once they can")
 }
 MainActor.assumeIsolated { runTests() }
 try? FileManager.default.removeItem(at: root)
