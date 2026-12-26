@@ -88,6 +88,8 @@ A new install starts simple: Focus, Clipboard, Shelf and Undo. **Now Playing**, 
 - **Springs, not timers.** Every state change is an interruptible spring. The island grows with a
   little momentum and settles back calmly. Reduce Motion swaps them for cross-fades.
 - **Peeks.** A new song or a meeting reminder briefly grows out of the island, then tucks itself away.
+- **Copy something, or bring it back with Undo,** and it shows beside the notch for two seconds with a quiet pulse
+  of light: green going in, amber coming out. Turn it off in Settings › Island › Living light.
 - **Hover to open, click to keep it open,** Esc or click away to close. It opens on whatever matters
   right now: the meeting about to start, the ride arriving, the song playing.
 - **Shortcuts:** ⌃⌥Space island · ⌃⌥V clipboard · ⌃⌥Z undo · ⌃⌥N note · ⌃⌥P privacy mode. **Shortcuts and Gestures** in the island's … menu lists them all.
