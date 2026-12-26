@@ -60,13 +60,17 @@ turn this off or check by hand in **Settings › About**.
 
 ## What it does
 
+A new install starts simple: Focus, Clipboard, Shelf and Undo. **Now Playing**, **Today**, **Drop** and
+**Notes** are a switch away, each at the top of its own page in Settings. Updating keeps what you had, and
+**Settings › General › Reset Settings** goes back to the simple island without touching what you've saved.
+
 | | |
 |---|---|
 | **Now Playing** | Album art with the source app's badge (Spotify, Music, Chrome, VLC…), a live waveform tinted to the artwork, scrubbing, volume, and a Control Center-style output picker. Two-finger swipe to skip. |
 | **Today** | Your next meeting, from any calendar on your Mac (Google Calendar too), with a countdown and a one-click **Join** (Zoom, Meet, Teams, Webex), iPhone Live Activities, alarms and the latest alert, all in one place. |
 | **iPhone Live Activities** | Rides, deliveries and scores that macOS shows from your iPhone appear in the island. Shortcuts can push their own with `veylit://activity`. |
 | **AirPods & Bluetooth** | Connect your AirPods and the island shows left, right and case battery rings. Click the battery for every device, with one-click connect. |
-| **Clipboard history** | ⌃⌥V opens everything you copied in the last 24 hours (or 7 or 30 days): rest the pointer on a copy to see it in full, click to copy it again. Videos play, websites show their first screen, files and colours open up. Type to search, ↩ to paste, ⌘P to pin. Each copy remembers the page or file it came from: ⌥↩ pastes it with its source, ⌥⇧↩ pastes a rough reference, ⌘O goes back there. The **Clipboard** tab in the island shows the latest ones: click one to copy it, or Paste to put it in the app you're in. Turn it on in Settings › Clipboard & Undo. Drag the window anywhere; click outside to close it. |
+| **Clipboard history** | ⌃⌥V opens everything you copied in the last 24 hours (or 7 or 30 days): rest the pointer on a copy to see it in full, click to copy it again. Videos play, websites show their first screen, files and colours open up. Type to search, ↩ to paste, ⌘P to pin. Each copy remembers the page or file it came from: ⌥↩ pastes it with its source, ⌥⇧↩ pastes a rough reference, ⌘O goes back there. The **Clipboard** tab in the island shows the latest ones: click one to copy it, or Paste to put it in the app you're in. Turn the tab off in Settings › Clipboard & Undo. Drag the window anywhere; click outside to close it. |
 | **Undo** | Close an app or move, rename or trash a file by mistake? ⌃⌥Z brings it back, or pick it in the Undo tab. |
 | **Automatic privacy** | Screen sharing, presenting or (optionally) your camera turns Privacy on by itself, so titles, notes and clips stay hidden, then turns it off afterwards. |
 | **Lock Screen** | A glass now-playing card on the lock screen with play/pause and skip, or your focus timer or alarm when nothing's playing. |
@@ -86,7 +90,7 @@ turn this off or check by hand in **Settings › About**.
 - **Peeks.** A new song or a meeting reminder briefly grows out of the island, then tucks itself away.
 - **Hover to open, click to keep it open,** Esc or click away to close. It opens on whatever matters
   right now: the meeting about to start, the ride arriving, the song playing.
-- **Shortcuts:** ⌃⌥Space island · ⌃⌥V clipboard · ⌃⌥Z undo · ⌃⌥N note · ⌃⌥P privacy mode. The ? in the island lists them all, with the gestures.
+- **Shortcuts:** ⌃⌥Space island · ⌃⌥V clipboard · ⌃⌥Z undo · ⌃⌥N note · ⌃⌥P privacy mode. **Shortcuts and Gestures** in the island's … menu lists them all.
 - **Privacy mode** hides titles, notes and alerts with one shortcut, for screen sharing.
 
 ## Performance
@@ -170,6 +174,7 @@ their frames with `veylit://tourframes` (see `src/TourFrame.swift`), and ffmpeg 
 | `src/DropEngine.swift` | Drop: devices, transport choice, transfers, history |
 | `src/DropViews.swift` | Drop: island card, drag targets, compact progress, settings |
 | `src/Settings.swift` | Settings window |
+| `src/Modules.swift`, `Preferences.swift` | The parts you switch on or off, and what Reset Settings puts back |
 | `src/App.swift` | App lifecycle, menu-bar item, shortcuts, URL actions |
 | `src/Updater.swift` | Built-in updater: GitHub Releases, Ed25519-verified, swaps the app on restart |
 | `src/Stats.swift` | Anonymous daily count (TelemetryDeck), with an off switch |

@@ -65,7 +65,7 @@ enum IslandStyle: String, CaseIterable, Identifiable {
 }
 
 enum IslandTab: String, CaseIterable, Identifiable {
-    case media, today, focus, spaces, clips, shelf, drop, recent, devices, help
+    case clips, shelf, focus, media, today, spaces, drop, recent, devices, help
     var id: String { rawValue }
     /// Tabs shown in the tab bar. Devices opens from the battery button, help from the … menu.
     @MainActor static var bar: [IslandTab] { allCases.filter { $0 != .devices && $0 != .help && $0.available } }

@@ -29,7 +29,7 @@ enum Tour {
 
     /// Debug helper: render one step to a PNG, `after` seconds into its animation.
     static func snapshot(to path: String, step: Int, after: Double = 1.6, scene: TourScene? = nil) {
-        let host = NSHostingView(rootView: TourView(step: step, playing: scene ?? TourScene.everything[0]))
+        let host = NSHostingView(rootView: TourView(step: step, playing: scene ?? TourScene.opening))
         window?.contentView = host
         DispatchQueue.main.asyncAfter(deadline: .now() + after) {
             guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
@@ -58,7 +58,7 @@ struct TourStep {
     let scene: TourScene, title: String, detail: String, extra: Extra
 
     @MainActor static var all: [TourStep] { [
-        TourStep(scene: TourScene.everything[0], title: "Your notch does things now",
+        TourStep(scene: TourScene.opening, title: "Your notch does things now",
                  detail: "Rest the pointer at the top of the screen, or press ⌃⌥Space. Your tasks, copies and files live there.",
                  extra: .button("Open It") { IslandController.shared?.open(IslandModel.shared.tab) }),
         TourStep(scene: .send, title: "Send to Windows and Android",
@@ -73,13 +73,13 @@ struct TourStep {
         TourStep(scene: .login, title: "There when your Mac wakes up",
                  detail: "Two small choices. You can change both in Settings.",
                  extra: .start),
-        TourStep(scene: TourScene.everything[0], title: "And all of this is in there", detail: "", extra: .everything),
+        TourStep(scene: TourScene.opening, title: "And all of this is in there", detail: "", extra: .everything),
     ].filter { $0.scene.module?.isOn ?? true } }
 }
 
 private struct TourView: View {
     @State var step = 0
-    @State var playing: TourScene = TourScene.everything[0]
+    @State var playing: TourScene = TourScene.opening
     @State private var forward = true
     var body: some View {
         let steps = TourStep.all, s = steps[min(step, steps.count - 1)], last = step == steps.count - 1

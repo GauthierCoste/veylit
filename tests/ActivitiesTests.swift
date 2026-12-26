@@ -160,8 +160,10 @@ func runTests() {
     func start() { Preferences.forget(); P.set(nil, "clipboardHistory"); P.set(nil, "modulesSettled") }
     func look() { island.modules = Module.enabled; island.clipsChanged() }
     start(); Module.launched(knownUser: false); look()
-    check(IslandTab.bar == [.focus, .clips, .shelf, .recent] && IslandTab.home == .focus, "a new Mac starts with four tabs, got \(IslandTab.bar)")
+    check(IslandTab.bar == [.clips, .shelf, .focus, .recent] && IslandTab.home == .focus, "a new Mac starts with four tabs, got \(IslandTab.bar)")
     check(!TourScene.everything.contains(.music) && !TourStep.all.contains { $0.scene == .send }, "the tour shows only those")
+    for module in Module.allCases { P.set(true, module.key) }; look()
+    check(IslandTab.bar == [.clips, .shelf, .focus, .media, .today, .drop, .recent], "what you add goes before Undo, got \(IslandTab.bar)")
     start(); P.set(false, Module.media.key); Module.launched(knownUser: true)
     check(Module.enabled == [.today, .drop, .notes], "an update keeps what was on, and what was switched off")
     P.set(true, "touchIDClips"); P.set(168.0, "historyHours"); P.set(true, "compactIsland")

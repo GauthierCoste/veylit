@@ -11,8 +11,10 @@ enum TourScene: String, CaseIterable, Identifiable {
 
     /// The features on the last card, in the order they play.
     static var everything: [TourScene] {
-        [.music, .focus, .copies, .shelf, .undo, .send, .note, .meeting, .devices, .privacy, .light, .desktops].filter { $0.module?.isOn ?? true }
+        [.copies, .shelf, .focus, .music, .meeting, .desktops, .send, .undo, .note, .devices, .privacy, .light].filter { $0.module?.isOn ?? true }
     }
+    /// The island opening on what it usually opens on.
+    static var opening: TourScene { P.music ? .music : .focus }
     var module: Module? {
         switch self {
         case .music: .media
