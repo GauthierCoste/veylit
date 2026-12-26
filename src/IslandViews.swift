@@ -429,28 +429,28 @@ struct IslandHeader: View {
             StatusButton(selected: model.tab == .devices)
             if model.modules.contains(.notes) {
                 Button { NoteWindow.shared.show() } label: {
-                    Image(systemName: "square.and.pencil").font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.secondary)
+                    Image(systemName: "square.and.pencil").font(.system(size: 14, weight: .semibold)).foregroundStyle(Ink.secondary)
                 }
-                .buttonStyle(IconButtonStyle(size: 26))
+                .buttonStyle(IconButtonStyle(size: 28))
                 .help("Open a note (⌃⌥N)").accessibilityLabel("Open a note")
             }
             Button { withAnimation(Motion.snappy) { model.pinned.toggle() } } label: {
-                Image(systemName: model.pinned ? "pin.fill" : "pin").font(.system(size: 12, weight: .semibold))
+                Image(systemName: model.pinned ? "pin.fill" : "pin").font(.system(size: 14, weight: .semibold))
                     .rotationEffect(.degrees(model.pinned ? 0 : 40))
                     .foregroundStyle(model.pinned ? Ink.primary : Ink.secondary)
             }
-            .buttonStyle(IconButtonStyle(size: 26))
+            .buttonStyle(IconButtonStyle(size: 28))
             .help(model.pinned ? "Unpin" : "Keep open")
-            Button { model.select(model.tab == .help ? model.relevantTab : .help) } label: {
-                Image(systemName: "questionmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(model.tab == .help ? Ink.primary : Ink.secondary)
+            Menu {
+                Button("Shortcuts and Gestures") { model.select(.help) }
+                Divider()
+                Button("Settings…") { AppDelegate.shared?.openSettings() }.keyboardShortcut(",", modifiers: .command)
+            } label: {
+                Image(systemName: "ellipsis").font(.system(size: 14, weight: .semibold)).foregroundStyle(model.tab == .help ? Ink.primary : Ink.secondary)
+                    .frame(width: 28, height: 28).contentShape(Circle())
             }
-            .buttonStyle(IconButtonStyle(size: 26))
-            .help("Shortcuts and gestures").accessibilityLabel("Shortcuts and gestures")
-            Button { AppDelegate.shared?.openSettings() } label: {
-                Image(systemName: "gearshape.fill").font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.secondary)
-            }
-            .buttonStyle(IconButtonStyle(size: 26))
-            .help("Veylit Settings")
+            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+            .help("More").accessibilityLabel("More")
         }
     }
 }
@@ -465,7 +465,7 @@ private struct TabBar: View {
                 TabPill(tab: tab, selected: model.tab == tab, namespace: ns)
             }
         }
-        .padding(3)
+        .padding(2)
         .background(Capsule().fill(Ink.well))
     }
 }
@@ -480,15 +480,15 @@ private struct TabPill: View {
     var body: some View {
         Button { IslandModel.shared.select(tab) } label: {
             HStack(spacing: 5) {
-                Image(systemName: tab.symbol).symbolRenderingMode(tab == .focus ? .monochrome : .hierarchical).font(.system(size: 12, weight: .semibold))
+                Image(systemName: tab.symbol).symbolRenderingMode(tab == .focus ? .monochrome : .hierarchical).font(.system(size: 15, weight: .medium))
                 if named {
-                    Text(tab.title).font(.system(size: 12, weight: .semibold)).lineLimit(1).fixedSize()
+                    Text(tab.title).font(Font(IslandModel.tabFont)).lineLimit(1).fixedSize()
                         .transition(.opacity.combined(with: .scale(scale: 0.8, anchor: .leading)))
                 }
             }
             .foregroundStyle(selected || hover ? Ink.primary : Ink.secondary)
-            .padding(.horizontal, named ? 11 : 0)
-            .frame(minWidth: 26, minHeight: 24)
+            .padding(.horizontal, named ? 10 : 0)
+            .frame(minWidth: IslandModel.shared.tabWidth, minHeight: 28)
             .background {
                 if selected { Capsule().fill(Ink.selected).matchedGeometryEffect(id: "tab", in: namespace) }
                 else if hover { Capsule().fill(Ink.fill) }

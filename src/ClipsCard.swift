@@ -114,7 +114,7 @@ private struct ClipLine: View {
 
     /// "EdTech in Schools · example.org", or when it was copied if nobody knows where.
     private var place: String {
-        guard let source = item.source else { return item.date.formatted(.relative(presentation: .named)) }
+        guard let source = item.source else { return item.date.ago() }
         guard let more = source.detail else { return source.name }
         return source.name + " · " + more
     }

@@ -10,6 +10,17 @@ import CoreServices
 import Observation
 import SwiftUI
 
+extension Date {
+    func ago(now: Date = Date()) -> String {
+        let s = now.timeIntervalSince(self)
+        if s < 60 { return "Just now" }
+        if s < 3600 { return "\(Int(s / 60)) min ago" }
+        if s < 86_400 { return "\(Int(s / 3600)) hr ago" }
+        let days = Int(s / 86_400)
+        return days == 1 ? "1 day ago" : "\(days) days ago"
+    }
+}
+
 extension P {
     static var undo: Bool { bool("undoHistory", true) }
     /// How long copies and recent actions are kept: 24 hours, or 7 days.
@@ -40,14 +51,7 @@ struct RecentAction: Identifiable, Codable, Equatable {
     }
     private static func folderName(_ path: String) -> String { FileManager.default.displayName(atPath: path) }
 
-    func ago(now: Date = Date()) -> String {
-        let s = now.timeIntervalSince(date)
-        if s < 60 { return "Just now" }
-        if s < 3600 { return "\(Int(s / 60)) min ago" }
-        if s < 86_400 { return "\(Int(s / 3600)) hr ago" }
-        let days = Int(s / 86_400)
-        return days == 1 ? "1 day ago" : "\(days) days ago"
-    }
+    func ago(now: Date = Date()) -> String { date.ago(now: now) }
     var undoTitle: String {
         switch kind {
         case .quit: return "Reopen"

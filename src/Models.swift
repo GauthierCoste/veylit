@@ -65,9 +65,9 @@ enum IslandStyle: String, CaseIterable, Identifiable {
 }
 
 enum IslandTab: String, CaseIterable, Identifiable {
-    case media, today, focus, spaces, shelf, clips, drop, recent, devices, help
+    case media, today, focus, spaces, clips, shelf, drop, recent, devices, help
     var id: String { rawValue }
-    /// Tabs shown in the tab bar. Devices opens from the battery button, help from the ?.
+    /// Tabs shown in the tab bar. Devices opens from the battery button, help from the … menu.
     @MainActor static var bar: [IslandTab] { allCases.filter { $0 != .devices && $0 != .help && $0.available } }
     var title: String {
         switch self {
@@ -87,9 +87,9 @@ enum IslandTab: String, CaseIterable, Identifiable {
         switch self {
         case .media: return "play.fill"
         case .today: return "calendar"
-        case .focus: return "timer"
+        case .focus: return "checklist"
         case .spaces: return "square.grid.2x2.fill"
-        case .shelf: return "tray.full.fill"
+        case .shelf: return "square.dashed"
         case .clips: return "doc.on.doc"
         case .drop: return "paperplane.fill"
         case .recent: return "arrow.uturn.backward"
@@ -140,8 +140,24 @@ final class IslandModel {
     var compact = P.compactIsland
     /// Space either side of what's in the open island.
     var cardInset: CGFloat { compact ? 14 : 20 }
-    /// The Desktops and Clipboard tabs each make the tab bar one icon longer.
-    private var expandedWidth: CGFloat { (compact ? 432 : 500) + (P.spaces ? 28 : 0) + (clips ? 28 : 0) }
+    private var baseWidth: CGFloat { compact ? 432 : 500 }
+    /// The island only grows when its tabs don't fit at their smallest.
+    var expandedWidth: CGFloat { max(baseWidth, headerWidth(tab: Self.tabWidths.lowerBound) + cardInset * 2) }
+    var tabWidth: CGFloat {
+        let room = expandedWidth - cardInset * 2 - headerWidth(tab: 0)
+        return min(Self.tabWidths.upperBound, max(Self.tabWidths.lowerBound, (room / CGFloat(IslandTab.bar.count)).rounded(.down)))
+    }
+    static let tabWidths: ClosedRange<CGFloat> = 28...36
+    static let tabFont = NSFont.systemFont(ofSize: 13, weight: .semibold)
+
+    /// Counts the longest name, so the island keeps its width from one tab to the next.
+    private func headerWidth(tab: CGFloat) -> CGFloat {
+        let tabs = IslandTab.bar, gap: CGFloat = 2
+        let name = compact ? 0 : tabs.map { ($0.title as NSString).size(withAttributes: [.font: Self.tabFont]).width }.max() ?? 0
+        let bar = CGFloat(tabs.count) * (tab + gap) + (compact ? 0 : ceil(name) + 14)
+        let battery: CGFloat = 84, buttons: CGFloat = modules.contains(.notes) ? 3 : 2
+        return bar + 6 + battery + buttons * 32
+    }
     var hud: HUDKind?
     var hudValue: Double = 0
     var hudCharging = false

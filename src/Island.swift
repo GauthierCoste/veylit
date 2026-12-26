@@ -87,6 +87,7 @@ final class IslandController {
     private var scrollX: CGFloat = 0
     private var scrollY: CGFloat = 0
     private var scrollConsumed = false
+    private var menuOpen = false
 
     init() {
         screen = NSScreen.main ?? NSScreen.screens[0]
@@ -237,12 +238,19 @@ final class IslandController {
         } else {
             stopPolling()
             expandWork?.cancel()
-            if model.mode == .expanded && !model.pinned && !model.dropTargeted {
-                let work = DispatchWorkItem { [weak self] in self?.collapse() }
-                collapseWork?.cancel(); collapseWork = work
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.32, execute: work)
-            }
+            closeSoon()
         }
+    }
+
+    private var busy: Bool { model.pinned || model.dropTargeted || menuOpen }
+    private func closeSoon() {
+        guard model.mode == .expanded, !inside, !busy else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, !self.busy else { return }
+            self.collapse()
+        }
+        collapseWork?.cancel(); collapseWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.32, execute: work)
     }
 
     /// While the pointer is over the island our window receives the events, so
@@ -357,6 +365,8 @@ final class IslandController {
             observers.append((center, center.addObserver(forName: name, object: nil, queue: .main) { _ in MainActor.assumeIsolated { block() } }))
         }
         add(nc, NSApplication.didChangeScreenParametersNotification) { IslandController.shared?.layout(); IslandController.shared?.scheduleFullscreenCheck() }
+        add(nc, NSMenu.didBeginTrackingNotification) { IslandController.shared?.menuOpen = true }
+        add(nc, NSMenu.didEndTrackingNotification) { IslandController.shared?.menuOpen = false; IslandController.shared?.closeSoon() }
         add(ws, NSWorkspace.activeSpaceDidChangeNotification) { IslandController.shared?.collapse(); IslandController.shared?.scheduleFullscreenCheck(); SpacesModel.shared.arrived() }
         add(ws, NSWorkspace.didActivateApplicationNotification) { IslandController.shared?.scheduleFullscreenCheck() }
         add(ws, NSWorkspace.willSleepNotification) { IslandController.shared?.collapse() }

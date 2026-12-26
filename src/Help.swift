@@ -1,4 +1,4 @@
-// Every shortcut and gesture on one card, opened from the ? in the island.
+// Every shortcut and gesture on one card, opened from the … menu in the island.
 // After an update that adds something, the card opens by itself once, the first
 // time the island is opened, with the new things marked.
 
