@@ -11,6 +11,8 @@ func check(_ condition: Bool, _ message: String) {
 func runTests() {
     let own = FileManager.default.temporaryDirectory.appendingPathComponent("veylit-activities-\(getpid())")
     P.supportRoot = own; defer { try? FileManager.default.removeItem(at: own) }
+    for module in Module.allCases { P.set(true, module.key) }
+    defer { for module in Module.allCases { P.set(nil, module.key) } }
     // Focus timer
     let model = Activities.shared
     model.reset()
@@ -153,10 +155,26 @@ func runTests() {
     check(island.tab == .clips && IslandTab.bar.contains(.clips), "Clipboard can have its own tab")
     P.set(false, "clipboardHistory"); island.clipsChanged()
     check(island.tab == .focus && !IslandTab.bar.contains(.clips), "and leaves with the history")
-    P.set(nil, "clipboardHistory"); P.set(nil, "clipsTab"); island.clipsChanged()
-    for module in Module.allCases { P.set(nil, module.key) }
-    island.modules = Module.enabled
-    check(island.modules.count == 4 && IslandTab.home == .media, "everything is on until switched off")
+
+    // What a new Mac gets, what an update keeps, and Reset Settings
+    func start() { Preferences.forget(); P.set(nil, "clipboardHistory"); P.set(nil, "modulesSettled") }
+    func look() { island.modules = Module.enabled; island.clipsChanged() }
+    start(); Module.launched(knownUser: false); look()
+    check(IslandTab.bar == [.focus, .clips, .shelf, .recent] && IslandTab.home == .focus, "a new Mac starts with four tabs, got \(IslandTab.bar)")
+    check(!TourScene.everything.contains(.music) && !TourStep.all.contains { $0.scene == .send }, "the tour shows only those")
+    start(); P.set(false, Module.media.key); Module.launched(knownUser: true)
+    check(Module.enabled == [.today, .drop, .notes], "an update keeps what was on, and what was switched off")
+    P.set(true, "touchIDClips"); P.set(168.0, "historyHours"); P.set(true, "compactIsland")
+    Preferences.forget(); Module.launched(knownUser: true); look()
+    check(Module.enabled.isEmpty && !P.compactIsland, "a reset goes back to the simple island, and stays there")
+    check(P.bool("touchIDClips", false) && P.double("historyHours", 24) == 168, "but not locks or history")
+    P.set(nil, "touchIDClips"); P.set(nil, "historyHours"); P.set(nil, "modulesSettled")
+
+    let source = try! FileManager.default.contentsOfDirectory(atPath: "src").map { try! String(contentsOfFile: "src/\($0)", encoding: .utf8) }.joined()
+    let settings = Set(source.matches(of: #/@AppStorage\("([^"]+)"\)/#).map { String($0.1) })
+    check(settings.count > 40 && Set(Preferences.reset).isDisjoint(with: Preferences.kept), "each setting is in one list")
+    let unsorted = settings.subtracting(Preferences.reset + Preferences.kept)
+    check(unsorted.isEmpty, "Preferences doesn't say what a reset does to \(unsorted.sorted())")
 
     // The window never grows, so the tallest card has to fit in it
     let tasks = FocusTasks.shared

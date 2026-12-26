@@ -7,6 +7,7 @@ import Foundation
 var failures = 0
 func check(_ ok: Bool, _ what: String) { print(ok ? "  ok  \(what)" : "FAIL  \(what)"); if !ok { failures += 1 } }
 
+UserDefaults.standard.register(defaults: [Module.media.key: true, Module.notes.key: true])
 MainActor.assumeIsolated {
 let fm = FileManager.default
 let root = fm.temporaryDirectory.appendingPathComponent("veylit-recent-\(UUID().uuidString)")

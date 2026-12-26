@@ -67,7 +67,6 @@ enum DropPreference: String, CaseIterable, Identifiable {
 }
 
 extension P {
-    static var drop: Bool { bool("dropEnabled", true) }
     static var dropAutoDiscover: Bool { bool("dropAutoDiscover", true) }
     static var dropPreference: DropPreference { DropPreference(rawValue: defaults.string(forKey: "dropPreference") ?? "") ?? .automatic }
     static var dropBluetoothPush: Bool { bool("dropBluetoothPush", true) }

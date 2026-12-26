@@ -574,7 +574,7 @@ struct DropPeekRow: View {
 // MARK: - Settings
 
 struct DropPane: View {
-    @AppStorage("dropEnabled") private var enabled = true
+    @AppStorage("dropEnabled") private var enabled = Module.onByDefault
     @AppStorage("dropAutoDiscover") private var autoDiscover = true
     @AppStorage("dropPreference") private var preference = DropPreference.automatic.rawValue
     @AppStorage("dropBluetoothPush") private var push = true

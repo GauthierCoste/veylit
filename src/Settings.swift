@@ -144,6 +144,7 @@ private struct GeneralPane: View {
     @AppStorage("alwaysVisible") private var alwaysVisible = false
     @AppStorage("haptics") private var haptics = true
     @State private var launch = SMAppService.mainApp.status == .enabled
+    @State private var resetting = false
     var body: some View {
         Form {
             Section {
@@ -151,7 +152,7 @@ private struct GeneralPane: View {
                     Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 62, height: 62)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Veylit").font(.system(size: 20, weight: .bold))
-                        Text("The island for your Mac. Music, focus, files and what's next, right where you look.").font(.system(size: 12)).foregroundStyle(.secondary)
+                        Text("The island for your Mac. Your tasks, copies and files, right where you look.").font(.system(size: 12)).foregroundStyle(.secondary)
                     }
                 }
                 .padding(.vertical, 4)
@@ -178,6 +179,17 @@ private struct GeneralPane: View {
                 LabeledContent("Undo the last thing you closed or moved") { Text("⌃⌥Z").monospaced() }
                 if P.notes { LabeledContent("Floating note") { Text("⌃⌥N").monospaced() } }
                 LabeledContent("Privacy mode") { Text("⌃⌥P").monospaced() }
+            }
+            Section {
+                Button("Reset Settings…") { resetting = true }
+                    .confirmationDialog("Reset Veylit's settings?", isPresented: $resetting) {
+                        Button("Reset", role: .destructive) { Preferences.resetAll() }
+                    } message: {
+                        Text("Now Playing, Today, Drop and Notes will be off, and the island goes back to its usual look."
+                             + (DropModel.shared.activeTransfer == nil ? "" : " Files still being sent will stop."))
+                    }
+            } footer: {
+                Text("Your tasks, notes and copies stay, and so do your choices about privacy, history and updates.").font(.caption).foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
@@ -327,7 +339,7 @@ private struct StyleOption: View {
 // MARK: Now Playing
 
 private struct MediaPane: View {
-    @AppStorage("mediaTab") private var enabled = true
+    @AppStorage("mediaTab") private var enabled = Module.onByDefault
     @AppStorage("hudVolume") private var volume = true
     @AppStorage("hudBrightness") private var brightness = true
     @AppStorage("hudBattery") private var battery = true
@@ -358,7 +370,7 @@ private struct MediaPane: View {
 // MARK: Today & Alerts
 
 private struct TodayPane: View {
-    @AppStorage("todayTab") private var enabled = true
+    @AppStorage("todayTab") private var enabled = Module.onByDefault
     @AppStorage("showCalendar") private var calendar = true
     @AppStorage("mirrorBanners") private var mirror = false
     @AppStorage("allowLocalAlerts") private var local = false
@@ -453,7 +465,7 @@ private struct ClipboardPane: View {
     @AppStorage("clipWords") private var words = true
     @AppStorage("clipLinkPreviews") private var previews = true
     @AppStorage("clipSources") private var sources = true
-    @AppStorage("clipsTab") private var tab = false
+    @AppStorage("clipsTab") private var tab = P.clipsTabByDefault
     @AppStorage("undoHistory") private var undo = true
     @AppStorage("historyHours") private var hours = 24.0
     var body: some View {
@@ -498,7 +510,7 @@ private struct ClipboardPane: View {
 // MARK: Notes
 
 private struct NotesPane: View {
-    @AppStorage("notesEnabled") private var enabled = true
+    @AppStorage("notesEnabled") private var enabled = Module.onByDefault
     @AppStorage("notesStart") private var start = "new"
     var body: some View {
         let m = NotesModel.shared

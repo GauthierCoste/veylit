@@ -5,7 +5,10 @@
 import AppKit
 import SwiftUI
 
-extension P { static var clipsTab: Bool { clipboard && bool("clipsTab", false) } }
+extension P {
+    static let clipsTabByDefault = true
+    static var clipsTab: Bool { clipboard && bool("clipsTab", clipsTabByDefault) }
+}
 
 struct ClipsCard: View {
     static let row: CGFloat = 44
@@ -32,8 +35,12 @@ struct ClipsCard: View {
                 EmptyCard(symbol: "doc.on.clipboard", title: "Nothing copied yet", detail: "Copy something with ⌘C and it will wait here.")
             } else {
                 VStack(spacing: Space.s) {
-                    ScrollView(.vertical, showsIndicators: false) {
-                        LazyVStack(spacing: Self.gap) { ForEach(items) { item in ClipLine(item: item, copied: copied == item.id) { copy(item) } } }
+                    ScrollViewReader { scroller in
+                        ScrollView(.vertical, showsIndicators: false) {
+                            LazyVStack(spacing: Self.gap) { ForEach(items) { item in ClipLine(item: item, copied: copied == item.id) { copy(item) }.id(item.id) } }
+                        }
+                        // A copy moves to the top, and "Copied" goes with it.
+                        .onChange(of: copied) { _, id in if let id { withAnimation(Motion.pick(Motion.morph)) { scroller.scrollTo(id, anchor: .top) } } }
                     }
                     .frame(height: Self.listHeight)
                     .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.88), .init(color: items.count > Self.shown ? .clear : .black, location: 1)],
