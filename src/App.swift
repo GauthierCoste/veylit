@@ -37,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if env["VEYLIT_SKIP_CAL"] == nil { CalendarEngine.shared.start() }
         LiveCenter.shared.start()
         Activities.shared.restoreShelf()
+        _ = FocusTasks.shared
         if env["VEYLIT_SKIP_BT"] == nil { BluetoothEngine.shared.start() }
         ClipboardModel.shared.start()
         RecentsModel.shared.start()

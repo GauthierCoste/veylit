@@ -45,6 +45,8 @@ final class IslandPanel: NSPanel {
     override func endPreviewPanelControl(_ panel: QLPreviewPanel!) { panel.dataSource = nil }
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if event.modifierFlags.contains(.command), let key = event.charactersIgnoringModifiers {
+            let t = FocusTasks.shared
+            if key == "z", !event.modifierFlags.contains(.shift), IslandModel.shared.tab == .focus, t.gone != nil, t.draft.isEmpty, t.editing == nil { t.undo(); return true }
             let map = ["a": "selectAll:", "c": "copy:", "v": "paste:", "x": "cut:", "z": event.modifierFlags.contains(.shift) ? "redo:" : "undo:"]
             if let sel = map[key], NSApp.sendAction(NSSelectorFromString(sel), to: nil, from: self) { return true }
         }
@@ -72,7 +74,8 @@ final class IslandController {
     private let host: IslandHostingView<IslandRoot>
     private let model = IslandModel.shared
     private var screen: NSScreen
-    private let canvas = CGSize(width: 760, height: 380)
+    static let canvas = CGSize(width: 760, height: 440)
+    private var canvas: CGSize { Self.canvas }
     private var centerX: CGFloat = 0
     private var monitors: [Any] = []
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
@@ -91,7 +94,7 @@ final class IslandController {
 
     init() {
         screen = NSScreen.main ?? NSScreen.screens[0]
-        panel = IslandPanel(contentRect: NSRect(origin: .zero, size: canvas), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel = IslandPanel(contentRect: NSRect(origin: .zero, size: Self.canvas), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
         spansFullscreen = P.alwaysVisible
         panel.collectionBehavior = Self.behavior(spansFullscreen)
@@ -104,7 +107,7 @@ final class IslandController {
         panel.isReleasedWhenClosed = false
         host = IslandHostingView(rootView: IslandRoot())
         host.sizingOptions = []          // never let SwiftUI resize the window
-        host.frame = NSRect(origin: .zero, size: canvas)
+        host.frame = NSRect(origin: .zero, size: Self.canvas)
         panel.contentView = host
         IslandController.shared = self
 
@@ -242,8 +245,9 @@ final class IslandController {
         }
     }
 
-    private var busy: Bool { model.pinned || model.dropTargeted || menuOpen }
-    private func closeSoon() {
+    private var busy: Bool { model.pinned || model.dropTargeted || menuOpen || (model.tab == .focus && FocusTasks.shared.holding) }
+    /// Closes the island if the pointer has left it and nothing is keeping it open.
+    func closeSoon() {
         guard model.mode == .expanded, !inside, !busy else { return }
         let work = DispatchWorkItem { [weak self] in
             guard let self, !self.busy else { return }
@@ -349,6 +353,8 @@ final class IslandController {
                 haptic(.alignment)
                 withAnimation(Motion.pick(Motion.morph)) { model.nudge = 0 }
             }
+        } else if model.mode == .expanded && model.tab == .focus {
+            return   // the task list scrolls
         } else if abs(scrollY) > 60 && abs(scrollY) > abs(scrollX) * 1.4 {
             scrollConsumed = true
             if scrollY < 0 { expand(pinned: true) } else { collapse() }

@@ -218,7 +218,7 @@ final class IslandModel {
         switch tab {
         case .media: return MediaModel.shared.active ? (compact ? 116 : 138) + (SecondPlayer.shared.shown == nil ? 0 : (compact ? 43 : 48)) : 72
         case .today: return TodayLayout.height
-        case .focus: return Activities.shared.hasTimer ? 104 : 88
+        case .focus: return FocusCard.height
         case .spaces: return SpacesModel.shared.cardHeight
         case .shelf: return Activities.shared.files.isEmpty ? 100 : 128
         case .drop: return DropModel.shared.cardHeight

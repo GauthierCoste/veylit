@@ -70,7 +70,7 @@ turn this off or check by hand in **Settings › About**.
 | **Undo** | Close an app or move, rename or trash a file by mistake? ⌃⌥Z brings it back, or pick it in the Undo tab. |
 | **Automatic privacy** | Screen sharing, presenting or (optionally) your camera turns Privacy on by itself, so titles, notes and clips stay hidden, then turns it off afterwards. |
 | **Lock Screen** | A glass now-playing card on the lock screen with play/pause and skip, or your focus timer or alarm when nothing's playing. |
-| **Focus** | 15/25/50-minute or custom sessions with a progress ring in the menu bar, pause, +5 min, and optional keep-awake. |
+| **Focus** | A short task list with due dates. Press ▶ on a task and the time spent goes to it, over as many sessions as it takes. 15/25/50-minute or custom sessions with a progress ring in the menu bar, pause, +5 min, and optional keep-awake. |
 | **Drop** | Send files to Windows PCs and Android phones with nothing to install on them. Veylit speaks Windows' built-in Nearby sharing and Android's built-in Quick Share. Drag files to the island, let go on **Drop**, then pick the PC, or choose **Android phone** and scan the code with its camera. Encrypted, straight over your network (or Bluetooth to a PC), with live speed and progress in the island. Also: download links with a QR code for any browser, and Bluetooth file transfer to paired PCs. [How it works](docs/VEYLIT-DROP.md). |
 | **Desktops** | Your desktops as a grid, with the windows on each and, if you like, a small picture. Click one to go there, or drag a window to the notch and hold it over a desktop to take it along. Off until you turn it on in Settings › Island. |
 | **Shelf** | Drop files on the island and pick them up anywhere. Preview, open, AirDrop. Originals never move. |
@@ -146,9 +146,10 @@ their frames with `veylit://tourframes` (see `src/TourFrame.swift`), and ffmpeg 
 | `src/Models.swift` | Island, media, system and calendar models; island sizing |
 | `src/Island.swift` | The island window, positioning, hover, gestures, full-screen handling |
 | `src/IslandViews.swift` | Compact, peek and expanded views, header and tabs |
-| `src/Cards.swift` | Now Playing, Today, Focus and Shelf cards |
+| `src/Cards.swift` | Now Playing, Today and Shelf cards |
 | `src/Devices.swift` | AirPods and Bluetooth devices, battery rings, Devices card |
 | `src/Clipboard.swift`, `ClipboardBoard.swift` | Clipboard history, its window and keyboard handling |
+| `src/FocusTasks.swift`, `FocusViews.swift` | Tasks, the time spent on them, and the Focus card |
 | `src/ClipsCard.swift` | The Clipboard tab in the island |
 | `src/ClipSource.swift`, `ClipLook.swift` | Where a copy came from, and pasting it with its source |
 | `src/Notes.swift`, `NoteWindow.swift` | Floating notes, saving to Apple Notes, the note window |

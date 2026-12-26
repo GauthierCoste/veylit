@@ -9,6 +9,8 @@ func check(_ condition: Bool, _ message: String) {
 
 @MainActor
 func runTests() {
+    let own = FileManager.default.temporaryDirectory.appendingPathComponent("veylit-activities-\(getpid())")
+    P.supportRoot = own; defer { try? FileManager.default.removeItem(at: own) }
     // Focus timer
     let model = Activities.shared
     model.reset()
@@ -155,6 +157,22 @@ func runTests() {
     for module in Module.allCases { P.set(nil, module.key) }
     island.modules = Module.enabled
     check(island.modules.count == 4 && IslandTab.home == .media, "everything is on until switched off")
+
+    // The window never grows, so the tallest card has to fit in it
+    let tasks = FocusTasks.shared
+    for i in 1...8 { tasks.add("Task \(i)") }
+    tasks.remove(tasks.tasks[0].id, completed: true)
+    let before = (island.style, island.geometry)
+    island.mode = .expanded; island.tab = .focus
+    for timed in [false, true] {
+        if timed { model.start(minutes: 25) } else { model.reset() }
+        for style in IslandStyle.allCases { for bar in [24.0, 32, 38] { for notch in [false, true] {
+            island.style = style; island.geometry.barHeight = bar; island.geometry.hasNotch = notch
+            let need = island.topInset + island.targetSize.height + Tips.height
+            check(need <= IslandController.canvas.height, "\(style) at \(bar) needs \(need)")
+        } } }
+    }
+    model.reset(); island.mode = .compact; (island.style, island.geometry) = before
 
     print("PASS: focus timer, note, audio, alarms, alerts, island sizing, styles, live activities, clipboard, devices, meeting links")
 }

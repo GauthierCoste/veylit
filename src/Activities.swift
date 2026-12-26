@@ -49,29 +49,44 @@ final class Activities: NSObject, QLPreviewPanelDataSource {
     var endsAt: Date { Date(timeIntervalSince1970: end) }
     var task: String { String(note.split(separator: "\n").first ?? "").trimmingCharacters(in: .whitespaces) }
 
-    func start(minutes: Int = 25) {
-        now = Date(); total = Double(max(1, min(180, minutes))) * 60
+    /// How much of the session has gone by, pauses left out.
+    func elapsed(at date: Date) -> TimeInterval {
+        max(0, total - (paused > 0 ? paused : max(0, end - date.timeIntervalSince1970)))
+    }
+
+    func start(minutes: Int = 25, task: UUID? = nil) {
+        FocusTasks.shared.settle()
+        let minutes = max(1, min(180, minutes))
+        now = Date(); total = Double(minutes) * 60
         end = now.timeIntervalSince1970 + total; paused = 0; completed = false
+        FocusTasks.shared.began(minutes: minutes, task: task)
         IslandModel.shared.tab = .focus
         updateAssertion()
     }
     func togglePause() {
+        FocusTasks.shared.settle()
         now = Date()
         if paused > 0 { end = now.timeIntervalSince1970 + paused; paused = 0 }
         else if running { paused = remaining; end = 0 }
         updateAssertion()
     }
     func extend() {
+        FocusTasks.shared.settle()
         now = Date(); total = max(total, remaining) + 300
         if paused > 0 { paused += 300 } else { end = max(end, now.timeIntervalSince1970) + 300 }
         completed = false; updateAssertion()
     }
-    func reset() { end = 0; paused = 0; total = 0; completed = false; updateAssertion() }
+    func reset() {
+        FocusTasks.shared.settle()
+        end = 0; paused = 0; total = 0; completed = false; updateAssertion()
+        FocusTasks.shared.ended()
+    }
 
     /// Called once a second by the app clock.
     func tick() {
         if end > 0 { now = Date() }
         if end > 0 && end <= now.timeIntervalSince1970 && paused == 0 {
+            FocusTasks.shared.settle()
             end = 0; completed = true; updateAssertion()
             LiveCenter.shared.post(title: "Focus session complete", detail: "Nice work. Take a breath.", kind: "focus")
             if !privacy { NSSound(named: "Glass")?.play() }
