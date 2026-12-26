@@ -486,6 +486,7 @@ struct IslandDropDelegate: DropDelegate {
     }
 
     func dropUpdated(info: DropInfo) -> DropProposal? {
+        guard P.drop else { return DropProposal(operation: .copy) }
         let z = zone(info)
         if IslandModel.shared.dragZone != z { IslandModel.shared.dragZone = z; haptic() }
         return DropProposal(operation: .copy)
@@ -582,13 +583,19 @@ struct DropPane: View {
     @AppStorage("dropNotify") private var notify = true
     @AppStorage("dropSendAhead") private var ahead = false
     @AppStorage("dropKeepHistory") private var keepHistory = true
+    @State private var confirming = false
 
     var body: some View {
         let m = DropModel.shared
         Form {
             Section { PaneHeader(pane: .drop, detail: "Send files to Windows PCs and Android phones with the sharing they already have: Nearby sharing and Quick Share. Nothing to install on the other device.") }
             Section {
-                Toggle("Veylit Drop", isOn: $enabled)
+                Toggle("Veylit Drop", isOn: Binding(get: { enabled }, set: { on in
+                    if !on, m.activeTransfer != nil { confirming = true } else { enabled = on; Module.drop.changed() }
+                }))
+                .confirmationDialog("Files are still being sent.", isPresented: $confirming) {
+                    Button("Stop Sending and Turn Off", role: .destructive) { enabled = false; Module.drop.changed() }
+                }
                 Toggle("Look for devices automatically", isOn: $autoDiscover).disabled(!enabled)
                 Picker("Connect using", selection: $preference) {
                     ForEach(DropPreference.allCases) { Text($0.title).tag($0.rawValue) }

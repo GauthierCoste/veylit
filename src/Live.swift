@@ -48,6 +48,7 @@ final class LiveCenter: NSObject, UNUserNotificationCenterDelegate {
         return value > 0 ? Date(timeIntervalSince1970: value) : nil
     }()
     var alarmRinging = false
+    var alarmPending: Bool { alarmRinging || alarmDate != nil }
     var permission = "Notifications are off until you turn them on."
     var bridgeStatus = "Mirrors visible banners only. Needs Accessibility permission."
     /// Ongoing activities: iPhone Live Activities macOS shows in the menu bar,
@@ -84,6 +85,7 @@ final class LiveCenter: NSObject, UNUserNotificationCenterDelegate {
     // MARK: live activities
 
     func upsertActivity(_ activity: LiveActivity, announce: Bool = true) {
+        guard P.today else { return }
         if let i = activities.firstIndex(where: { $0.id == activity.id }) {
             if activities[i] != activity { activities[i] = activity }
         } else {
@@ -91,6 +93,8 @@ final class LiveCenter: NSObject, UNUserNotificationCenterDelegate {
             if announce { IslandModel.shared.showPeek(.activity, seconds: 3.6) }
         }
     }
+
+    func endActivities() { withAnimation(Motion.pick(Motion.morph)) { activities = [] } }
 
     func endActivity(_ id: String) {
         guard activities.contains(where: { $0.id == id }) else { return }
@@ -174,6 +178,8 @@ final class LiveCenter: NSObject, UNUserNotificationCenterDelegate {
         center?.removePendingNotificationRequests(withIdentifiers: ["veylit.alarm"])
         center?.removeDeliveredNotifications(withIdentifiers: ["veylit.alarm"])
         if visible?.kind == "alarm" { visible = nil }
+        // Later, because a snooze stops the alarm and sets another straight away.
+        DispatchQueue.main.async { IslandModel.shared.leaveIfOff() }
     }
 
     func snooze() { stopAlarm(); setAlarm(Date().addingTimeInterval(300)) }

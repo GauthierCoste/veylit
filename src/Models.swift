@@ -68,17 +68,7 @@ enum IslandTab: String, CaseIterable, Identifiable {
     case media, today, focus, spaces, shelf, drop, recent, devices, help
     var id: String { rawValue }
     /// Tabs shown in the tab bar. Devices opens from the battery button, help from the ?.
-    static var bar: [IslandTab] {
-        allCases.filter {
-            switch $0 {
-            case .spaces: return P.spaces
-            case .drop: return P.drop
-            case .recent: return P.undo
-            case .devices, .help: return false
-            default: return true
-            }
-        }
-    }
+    @MainActor static var bar: [IslandTab] { allCases.filter { $0 != .devices && $0 != .help && $0.available } }
     var title: String {
         switch self {
         case .media: return "Now Playing"
@@ -138,7 +128,8 @@ final class IslandModel {
 
     var mode: IslandMode = .compact
     var pinned = false
-    var tab: IslandTab = .media
+    var tab: IslandTab = .home
+    var modules = Module.enabled
     var hovering = false
     var geometry = IslandGeometry()
     var style: IslandStyle = P.style
@@ -183,7 +174,7 @@ final class IslandModel {
         if a.hasTimer { return .timer }
         if MediaModel.shared.active && MediaModel.shared.playing { return .media }
         if P.idleMeeting && CalendarModel.shared.minutesAway != nil { return .meeting }
-        if a.taskPinned && !a.task.isEmpty { return .task }
+        if modules.contains(.notes) && a.taskPinned && !a.task.isEmpty { return .task }
         if !a.files.isEmpty { return .shelf }
         return .idle
     }
@@ -260,7 +251,7 @@ final class IslandModel {
         if Activities.shared.hasTimer && !MediaModel.shared.playing { return .focus }
         if MediaModel.shared.playing { return .media }
         if Activities.shared.hasTimer { return .focus }
-        return tab == .devices || tab == .help ? .media : tab
+        return tab == .devices || tab == .help || !tab.available ? .home : tab
     }
 
     // MARK: transient states
@@ -289,11 +280,16 @@ final class IslandModel {
     func clearPeek() { peekWork?.cancel(); peek = nil }
 
     func select(_ newTab: IslandTab) {
-        guard newTab != tab else { return }
+        guard newTab != tab, newTab.available else { return }
         let all = IslandTab.allCases
         tabForward = (all.firstIndex(of: newTab) ?? 0) > (all.firstIndex(of: tab) ?? 0)
         userChoseTab = true
         withAnimation(Motion.pick(Motion.morph)) { tab = newTab }
+    }
+
+    func leaveIfOff() {
+        guard !tab.available else { return }
+        withAnimation(Motion.pick(Motion.morph)) { tab = .home }
     }
 
     func setStyle(_ newStyle: IslandStyle) {
@@ -329,6 +325,12 @@ final class MediaModel {
     var supportsSkip15 = false
     var error: String?
     var trackKey = ""
+
+    func clear() {
+        withAnimation(Motion.pick(Motion.morph)) { active = false; playing = false }
+        title = ""; artist = ""; album = ""; bundleID = ""; appName = "Media"; appIcon = nil; artwork = nil
+        duration = 0; elapsedBase = 0; rate = 0; trackKey = ""; error = nil
+    }
 
     func elapsed(at date: Date = Date()) -> Double {
         let delta = rate > 0 ? date.timeIntervalSince(stamp) * rate : 0

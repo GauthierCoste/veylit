@@ -54,7 +54,7 @@ extension Tour {
 }
 
 struct TourStep {
-    enum Extra { case button(String, @MainActor () -> Void), desktops, start, everything }
+    enum Extra { case button(String, @MainActor () -> Void), drop, desktops, start, everything }
     let scene: TourScene, title: String, detail: String, extra: Extra
 
     @MainActor static let all: [TourStep] = [
@@ -63,7 +63,7 @@ struct TourStep {
                  extra: .button("Open It") { IslandController.shared?.open(IslandModel.shared.tab) }),
         TourStep(scene: .send, title: "Send to Windows and Android",
                  detail: "Drag files onto the notch and pick a PC, or scan the code with a phone. Nothing to install on the other side.",
-                 extra: .button("Show Drop") { IslandController.shared?.open(.drop) }),
+                 extra: .drop),
         TourStep(scene: .copies, title: "Nothing gets lost",
                  detail: "⌃⌥V opens a window with everything you copied today. ⌃⌥Z brings back an app you closed or a file you moved. ⌃⌥N opens a note.",
                  extra: .button("Show Clipboard") { ClipboardController.shared.show() }),
@@ -124,6 +124,7 @@ private struct TourView: View {
     @ViewBuilder private func extra(_ e: TourStep.Extra) -> some View {
         switch e {
         case .button(let name, let run): Button(name) { run() }.buttonStyle(.bordered).controlSize(.large)
+        case .drop: if P.drop { Button("Show Drop") { IslandController.shared?.open(.drop) }.buttonStyle(.bordered).controlSize(.large) }
         case .desktops: DesktopsChoice()
         case .start: StartChoices()
         case .everything: EmptyView()
@@ -140,7 +141,7 @@ private struct DesktopsChoice: View {
                       detail: on ? "Veylit notices when you drag, so it can catch the window." : "Veylit isn't listening for anything. Turn it on if you want it.") {
                 Toggle("Desktops", isOn: $on).labelsHidden().toggleStyle(.switch)
                     .onChange(of: on) { _, now in
-                        if !now, IslandModel.shared.tab == .spaces { IslandModel.shared.tab = .media }
+                        if !now, IslandModel.shared.tab == .spaces { IslandModel.shared.tab = .home }
                         WindowDrag.shared.sync()
                     }
             }

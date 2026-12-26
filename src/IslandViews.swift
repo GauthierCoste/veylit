@@ -426,11 +426,13 @@ struct IslandHeader: View {
             TabBar().layoutPriority(1)
             Spacer(minLength: 4)
             StatusButton(selected: model.tab == .devices)
-            Button { NoteWindow.shared.show() } label: {
-                Image(systemName: "square.and.pencil").font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.secondary)
+            if model.modules.contains(.notes) {
+                Button { NoteWindow.shared.show() } label: {
+                    Image(systemName: "square.and.pencil").font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.secondary)
+                }
+                .buttonStyle(IconButtonStyle(size: 26))
+                .help("Open a note (⌃⌥N)").accessibilityLabel("Open a note")
             }
-            .buttonStyle(IconButtonStyle(size: 26))
-            .help("Open a note (⌃⌥N)").accessibilityLabel("Open a note")
             Button { withAnimation(Motion.snappy) { model.pinned.toggle() } } label: {
                 Image(systemName: model.pinned ? "pin.fill" : "pin").font(.system(size: 12, weight: .semibold))
                     .rotationEffect(.degrees(model.pinned ? 0 : 40))
@@ -534,7 +536,7 @@ private struct StatusButton: View {
     var body: some View {
         let sys = SystemModel.shared
         let audio = DevicesModel.shared.connectedAudio
-        Button { IslandModel.shared.select(selected ? .media : .devices) } label: {
+        Button { IslandModel.shared.select(selected ? .home : .devices) } label: {
             HStack(spacing: 6) {
                 if let audio {
                     Image(systemName: audio.symbol).font(.system(size: 11, weight: .semibold))

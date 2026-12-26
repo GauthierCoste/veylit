@@ -216,6 +216,7 @@ private struct OutputPicker: View {
 
 enum TodayLayout {
     @MainActor static var height: CGFloat {
+        guard IslandModel.shared.modules.contains(.today) else { return 46 }
         let live = LiveCenter.shared, cal = CalendarModel.shared
         var h: CGFloat = 0
         let activities = min(2, live.activities.count)
@@ -230,8 +231,12 @@ enum TodayLayout {
 
 struct TodayCard: View {
     var body: some View {
+        if IslandModel.shared.modules.contains(.today) { everything } else { AlarmRow() }
+    }
+
+    private var everything: some View {
         let live = LiveCenter.shared
-        VStack(spacing: Space.s) {
+        return VStack(spacing: Space.s) {
             ForEach(live.activities.prefix(2)) { a in
                 Well(vertical: 6) { ActivityRow(activity: a) }.frame(height: 60)
             }

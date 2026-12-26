@@ -185,6 +185,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func showIsland() { if IslandModel.shared.mode != .expanded { island?.toggle() } }
     @objc func undoLast() { RecentsModel.shared.undoLast() }
     @objc func showTour() { Tour.show() }
+    func syncHotKeys() { hotKeys.sync() }
+    @objc func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        guard item.action == #selector(quickNote) else { return true }
+        item.toolTip = P.notes ? nil : "Notes is turned off in Settings."
+        return P.notes
+    }
+
     @objc func quickNote() { NoteWindow.shared.toggle() }
     @objc func startFocus() { Activities.shared.start(); island?.open(.focus) }
     @objc func togglePrivacy() { PrivacyGuard.shared.manualToggle(); withAnimation(Motion.smooth) { Activities.shared.privacy.toggle() } }
@@ -208,7 +215,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 final class HotKeys {
     private var handler: EventHandlerRef?
-    private var keys: [EventHotKeyRef] = []
+    private var keys: [UInt32: EventHotKeyRef] = [:]
 
     static func perform(_ id: UInt32) {
         Task { @MainActor in
@@ -234,13 +241,21 @@ final class HotKeys {
             HotKeys.perform(id.id)
             return noErr
         }, 1, &spec, nil, &handler)
+        sync()
+    }
+
+    /// A shortcut that's switched off is given back, so other apps can have it.
+    func sync() {
         for (id, key) in [(UInt32(1), UInt32(kVK_Space)), (2, UInt32(kVK_ANSI_N)), (3, UInt32(kVK_ANSI_P)), (4, UInt32(kVK_ANSI_V)), (5, UInt32(kVK_ANSI_Z))] {
+            let wanted = id != 2 || P.notes
+            if !wanted, let ref = keys.removeValue(forKey: id) { UnregisterEventHotKey(ref) }
+            guard wanted, keys[id] == nil else { continue }
             var ref: EventHotKeyRef?
-            if RegisterEventHotKey(key, Self.modifiers, EventHotKeyID(signature: 0x56594C54, id: id), GetApplicationEventTarget(), 0, &ref) == noErr, let ref { keys.append(ref) }
+            if RegisterEventHotKey(key, Self.modifiers, EventHotKeyID(signature: 0x56594C54, id: id), GetApplicationEventTarget(), 0, &ref) == noErr, let ref { keys[id] = ref }
         }
     }
 
-    deinit { for key in keys { UnregisterEventHotKey(key) }; if let handler { RemoveEventHandler(handler) } }
+    deinit { for key in keys.values { UnregisterEventHotKey(key) }; if let handler { RemoveEventHandler(handler) } }
 }
 
 // MARK: - Developer helpers

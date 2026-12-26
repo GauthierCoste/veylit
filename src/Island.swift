@@ -271,6 +271,7 @@ final class IslandController {
             if !model.userChoseTab {
                 var tab = model.peek == .device ? IslandTab.devices : (model.peek == .activity ? .today : model.relevantTab)
                 if model.peek == nil, tab != .today, Help.announce() { tab = .help }
+                if !tab.available { tab = .home }
                 if model.tab != tab { model.tab = tab }
             }
             model.clearPeek()
@@ -284,7 +285,8 @@ final class IslandController {
         if !panel.isOnActiveSpace { revealOverFullscreen() }
     }
 
-    func open(_ tab: IslandTab, pinned: Bool = true) {
+    func open(_ wanted: IslandTab, pinned: Bool = true) {
+        let tab = wanted.available ? wanted : .home
         model.tab = tab
         model.userChoseTab = true
         expand(pinned: pinned)

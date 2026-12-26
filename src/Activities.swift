@@ -161,11 +161,15 @@ struct ShowVeylitShelf: AppIntent {
     static var openAppWhenRun = true
     @MainActor func perform() async throws -> some IntentResult { IslandController.shared?.open(.shelf); return .result() }
 }
+struct NotesOff: Error, CustomLocalizedStringResourceConvertible {
+    var localizedStringResource: LocalizedStringResource { "Notes is turned off in Veylit Settings." }
+}
 struct CaptureVeylitNote: AppIntent {
     static var title: LocalizedStringResource = "Capture Note"
     static var openAppWhenRun = true
     @Parameter(title: "Text") var text: String
     @MainActor func perform() async throws -> some IntentResult {
+        guard P.notes else { throw NotesOff() }
         NotesModel.shared.add(text); return .result()
     }
 }

@@ -114,6 +114,43 @@ func runTests() {
     let buds = BTDevice(id: "x", name: "AirPods", kind: .airpods, connected: true, single: nil, left: 40, right: 15, caseLevel: 80)
     check(buds.lowest == 15 && buds.isEarbuds && buds.isAudio, "lowest earbud level is what matters")
 
+    // Switched off modules
+    func turn(_ module: Module, _ on: Bool) { P.set(on, module.key); island.modules = Module.enabled; island.leaveIfOff() }
+    island.mode = .compact; model.reset(); live.activities = []; live.stopAlarm()
+    turn(.media, true); island.tab = .media
+    turn(.media, false)
+    check(IslandTab.home == .focus && island.tab == .focus && !IslandTab.bar.contains(.media), "without Now Playing the island lands on Focus")
+    island.select(.media)
+    check(island.tab == .focus, "a tab that's off can't be opened")
+    island.tab = .help
+    check(island.relevantTab == .focus, "leaving Shortcuts goes to Focus too")
+
+    turn(.today, false)
+    check(!IslandTab.bar.contains(.today), "Today is gone")
+    live.upsertActivity(LiveActivity(id: "off", app: "Test", symbol: "bolt.fill", title: "Hidden", detail: "", progress: nil, source: .shortcut))
+    check(live.activities.isEmpty, "no live activity without the tab that shows it")
+    live.setAlarm(Date().addingTimeInterval(60))
+    check(IslandTab.bar.contains(.today) && TodayLayout.height == 46, "an alarm keeps Today, down to its own row")
+    model.privacy = true
+    live.alarmDate = Date().addingTimeInterval(-1); live.tick()
+    model.privacy = false
+    check(live.alarmRinging && island.relevantTab == .today, "a ringing alarm can still be stopped")
+    live.snooze()
+    check(IslandTab.bar.contains(.today), "and snoozed")
+    live.stopAlarm()
+    check(!IslandTab.bar.contains(.today), "then Today goes")
+
+    model.note = "Pinned line"; model.taskPinned = true
+    turn(.notes, true)
+    check(island.compactKind == .task, "a pinned line shows in the notch")
+    turn(.notes, false)
+    check(island.compactKind == .idle && model.taskPinned, "not without Notes, which keeps the choice")
+    check(!Help.shortcuts.contains { $0.id == 2 } && !Help.gestures().contains { $0.name.contains("song") }, "help leaves out what's off")
+    model.note = ""; model.taskPinned = false
+    for module in Module.allCases { P.set(nil, module.key) }
+    island.modules = Module.enabled
+    check(island.modules.count == 4 && IslandTab.home == .media, "everything is on until switched off")
+
     print("PASS: focus timer, note, audio, alarms, alerts, island sizing, styles, live activities, clipboard, devices, meeting links")
 }
 
