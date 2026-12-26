@@ -348,12 +348,21 @@ final class RecentsModel {
             }
             busy = false
             defer { if again > 0 { again -= 1; if problem == nil, !actions.isEmpty { undoLast() } else { again = 0 } } }
-            if let problem, done.isEmpty {
-                LiveCenter.shared.post(title: "Couldn't undo", detail: problem, kind: "undo", notify: false)
-            } else if let a = done.first {
-                let title = done.count > 1 ? "\(done.count) things undone" : a.kind == .quit ? "\(a.name) is back" : "Back where it was"
-                LiveCenter.shared.post(title: title, detail: problem.map { "One thing couldn't be undone. \($0)" } ?? (done.count > 1 ? done.map(\.name).joined(separator: ", ") : a.kind == .quit ? "Reopened" : a.moves.count == 1 ? (a.moves[0].from as NSString).abbreviatingWithTildeInPath : a.name), kind: "undo", notify: false)
+            tell(done, problem: problem)
+        }
+    }
+
+    /// Something that came back shows in the island; anything that didn't is put into words.
+    func tell(_ done: [RecentAction], problem: String?) {
+        if let problem, done.isEmpty {
+            LiveCenter.shared.post(title: "Couldn't undo", detail: problem, kind: "undo", notify: false)
+        } else if let a = done.first {
+            let title = done.count > 1 ? "\(done.count) things undone" : a.kind == .quit ? "\(a.name) is back" : "Back where it was"
+            if problem == nil, IslandModel.shared.showEcho(.undone(a)) {
+                AccessibilityNotification.Announcement(title).post()
+                return
             }
+            LiveCenter.shared.post(title: title, detail: problem.map { "One thing couldn't be undone. \($0)" } ?? (done.count > 1 ? done.map(\.name).joined(separator: ", ") : a.kind == .quit ? "Reopened" : a.moves.count == 1 ? (a.moves[0].from as NSString).abbreviatingWithTildeInPath : a.name), kind: "undo", notify: false)
         }
     }
 

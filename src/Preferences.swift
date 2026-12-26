@@ -8,7 +8,7 @@ enum Preferences {
         "clipsTab", "preferredDisplay", "alwaysVisible", "haptics", "islandStyle", "compactIsland",
         "hoverExpand", "trackPeek", "gestures", "idleMeeting", "tips", "idleClock",
         "spacesTab", "spacesDrag", "spacesPictures",
-        "livingLight", "livingLightPower", "livingLightWake", "livingLightMoments", "wakeStyle",
+        "livingLight", "livingLightPower", "livingLightWake", "livingLightMoments", "livingLightCopies", "wakeStyle",
         "hudVolume", "hudBrightness", "hudBattery", "showCalendar", "iphoneActivities", "bluetoothCards",
         "notesStart", "dropAutoDiscover", "dropPreference", "dropNotify", "dropLinkMinutes", "dropGuideWindows",
     ]

@@ -207,6 +207,7 @@ private struct IslandPane: View {
     @AppStorage("livingLightPower") private var lightPower = true
     @AppStorage("livingLightWake") private var lightWake = true
     @AppStorage("livingLightMoments") private var lightMoments = true
+    @AppStorage("livingLightCopies") private var lightCopies = true
     @AppStorage("idleMeeting") private var meeting = true
     @AppStorage("tips") private var tips = true
     @AppStorage("spacesTab") private var spaces = false
@@ -270,6 +271,7 @@ private struct IslandPane: View {
                         }
                     }
                     Toggle("Headphones connecting and low battery", isOn: $lightMoments)
+                    Toggle("Copying and undo", isOn: $lightCopies)
                     HStack {
                         Button("Preview charging") { LivingLight.shared.previewPower() }.disabled(!lightPower)
                         Button("Preview waking") { LivingLight.shared.previewWake() }.disabled(!lightWake)

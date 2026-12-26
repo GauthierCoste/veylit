@@ -89,6 +89,44 @@ func runTests() {
     island.geometry = IslandGeometry(hasNotch: true, notchWidth: 200, barHeight: 32)
     check(island.targetSize.width == 200 + IslandModel.shared.flare * 2 && island.targetSize.height == 32, "on a notched Mac the island matches the notch")
 
+    // What was copied or brought back
+    let clip = ClipItem(kind: .text, text: "hello"), back = RecentAction(kind: .trash, name: "Invoice.pdf")
+    func wait(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+    model.start(minutes: 5)
+    check(island.showEcho(.copied(clip)) && island.compactKind == .echo && island.targetSize.width == 200 + 72 + island.flare * 2, "a copy shows beside the notch, ahead of the timer")
+    check(IslandEcho.copied(clip).tab == .clips && IslandEcho.undone(back).tab == .recent, "each wears its own tab's icon")
+    island.showHUD(.volume, value: 0.5)
+    check(island.compactKind == .hud, "volume comes first")
+    island.hud = nil
+    model.privacy = true
+    check(island.compactKind == .privacy && !island.showEcho(.copied(clip)), "privacy hides it and takes no more")
+    model.privacy = false
+    wait(1.4)
+    island.showEcho(.undone(back))
+    wait(1.4)
+    check(island.echo == .undone(back), "a second one replaces it and starts the time again")
+    wait(1.2)
+    check(island.echo == nil && island.compactKind == .timer, "then the timer is back")
+    model.reset()
+    island.mode = .expanded
+    check(!island.showEcho(.copied(clip)), "not while the island is open")
+    island.mode = .compact
+    let notices = live.notices.count
+    RecentsModel.shared.tell([back], problem: nil)
+    check(island.echo == .undone(back) && live.visible == nil && live.notices.count == notices, "undo answers in the island, without a notice")
+    wait(IslandModel.echoSeconds + 0.3)
+    RecentsModel.shared.tell([], problem: "It's gone.")
+    check(island.echo == nil && live.visible?.title == "Couldn't undo", "what couldn't be undone is still explained")
+    live.dismissVisible()
+    RecentsModel.shared.tell([back], problem: "One is gone.")
+    check(island.echo == nil && live.visible != nil, "and so is half an undo")
+    live.dismissVisible()
+    UserDefaults.standard.set(false, forKey: "livingLightCopies")
+    RecentsModel.shared.tell([back], problem: nil)
+    check(!island.showEcho(.copied(clip)) && live.visible?.title == "Back where it was", "switched off, undo says it in words as before")
+    UserDefaults.standard.removeObject(forKey: "livingLightCopies")
+    live.dismissVisible(); live.notices.removeAll()
+
     // Meeting links
     check(CalendarEngine.meetingURL(in: ["Join: https://us02web.zoom.us/j/123456"])?.host == "us02web.zoom.us", "finds Zoom links")
     check(CalendarEngine.meetingURL(in: ["https://meet.google.com/abc-defg-hij"]) != nil, "finds Meet links")

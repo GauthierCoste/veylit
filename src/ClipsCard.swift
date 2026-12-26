@@ -133,8 +133,9 @@ private struct ClipLine: View {
 struct ClipThumb: View {
     let item: ClipItem
     var size: CGFloat = 32
+    var radius: CGFloat = 8
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         let plain = item.kind == .text || item.kind == .link
         picture
             .frame(width: size, height: size)

@@ -102,7 +102,12 @@ enum IslandTab: String, CaseIterable, Identifiable {
 enum IslandMode: Equatable { case compact, peek, expanded }
 enum HUDKind: Equatable { case volume, brightness, battery }
 enum PeekKind: Equatable { case track, shelf, device, privacy, activity, drop }
-enum CompactKind: Equatable { case idle, privacy, alarm, hud, drop, activity, timer, media, meeting, task, shelf }
+enum CompactKind: Equatable { case idle, privacy, alarm, hud, echo, drop, activity, timer, media, meeting, task, shelf }
+/// What just went into the island, or came back out of it.
+enum IslandEcho: Equatable {
+    case copied(ClipItem), undone(RecentAction)
+    var tab: IslandTab { switch self { case .copied: .clips; case .undone: .recent } }
+}
 enum DragZone: Equatable { case shelf, drop }
 
 struct IslandGeometry: Equatable {
@@ -161,6 +166,7 @@ final class IslandModel {
     var hud: HUDKind?
     var hudValue: Double = 0
     var hudCharging = false
+    private(set) var echo: IslandEcho?
     var peek: PeekKind?
     var dropTargeted = false
     var dragZone: DragZone = .drop
@@ -169,6 +175,7 @@ final class IslandModel {
     @ObservationIgnored var userChoseTab = false
 
     @ObservationIgnored private var hudWork: DispatchWorkItem?
+    @ObservationIgnored private var echoWork: DispatchWorkItem?
     @ObservationIgnored private var peekWork: DispatchWorkItem?
 
     var flare: CGFloat { style == .floating ? 0 : 7 }
@@ -188,6 +195,7 @@ final class IslandModel {
         if a.privacy { return .privacy }
         if LiveCenter.shared.alarmRinging { return .alarm }
         if hud != nil { return .hud }
+        if echo != nil { return .echo }
         if DropModel.shared.activeTransfer != nil || DropModel.shared.link != nil { return .drop }
         if LiveCenter.shared.activities.first != nil { return .activity }
         if a.hasTimer { return .timer }
@@ -202,7 +210,7 @@ final class IslandModel {
         switch kind {
         case .idle: return 0
         case .privacy: return geometry.hasNotch ? 30 : 0
-        case .media, .shelf: return 36
+        case .media, .shelf, .echo: return 36
         case .meeting: return 52
         case .alarm: return 42
         case .hud: return 60
@@ -285,6 +293,21 @@ final class IslandModel {
         let work = DispatchWorkItem { withAnimation(Motion.pick(Motion.shrink)) { IslandModel.shared.hud = nil } }
         hudWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
+    }
+
+    static let echoSeconds = 2.2
+
+    /// Shows it beside the notch while the light pulses. False when the island can't answer.
+    @discardableResult
+    func showEcho(_ new: IslandEcho) -> Bool {
+        guard P.livingLightCopies, displayMode == .compact, !Activities.shared.privacy, IslandController.shared?.quietForLight != true else { return false }
+        LivingLight.shared.pulse(warm: new.tab == .recent)
+        withAnimation(Motion.pick(Motion.morph)) { echo = new }
+        echoWork?.cancel()
+        let work = DispatchWorkItem { withAnimation(Motion.pick(Motion.shrink)) { IslandModel.shared.echo = nil } }
+        echoWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.echoSeconds, execute: work)
+        return true
     }
 
     func showPeek(_ kind: PeekKind, seconds: Double = 3.2) {

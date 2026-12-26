@@ -128,6 +128,14 @@ struct CompactContent: View {
         case .hud:
             Image(systemName: hudSymbol, variableValue: IslandModel.shared.hud == .volume ? IslandModel.shared.hudValue : nil).font(.system(size: 12, weight: .semibold))
                 .contentTransition(.symbolEffect(.replace)).frame(width: 20).transition(pop)
+        case .echo:
+            switch IslandModel.shared.echo {
+            case .copied(let item) where item.kind == .text || item.kind == .link:
+                Image(systemName: item.symbol).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(item.tint).transition(pop)
+            case .copied(let item): ClipThumb(item: item, size: 18, radius: 4.5).id(item.id).transition(pop)
+            case .undone(let action): RecentIcon(action: action).frame(width: 18, height: 18).id(action.id).transition(pop)
+            case nil: EmptyView()
+            }
         case .timer:
             ProgressRing(progress: Activities.shared.progress, tint: Ink.focus, lineWidth: 2.4).frame(width: 14, height: 14).transition(pop)
         case .activity:
@@ -165,6 +173,11 @@ struct CompactContent: View {
                     .foregroundStyle(model.hudCharging ? Ink.focus : Ink.primary)
             } else {
                 HUDBar(value: model.hudValue).frame(width: 34, height: 4)
+            }
+        case .echo:
+            if let tab = model.echo?.tab {
+                Image(systemName: tab.symbol).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(tab == .recent ? Ink.undo : Ink.focus)
+                    .id(tab).transition(pop)
             }
         case .timer:
             Text(Activities.shared.completed ? "Done" : Activities.shared.timerText)

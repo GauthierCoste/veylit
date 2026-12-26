@@ -26,6 +26,7 @@ extension P {
     static var livingLight: Bool { bool("livingLight", true) }
     static var livingLightPower: Bool { livingLight && bool("livingLightPower", true) }
     static var livingLightWake: Bool { livingLight && bool("livingLightWake", true) }
+    static var livingLightCopies: Bool { livingLight && bool("livingLightCopies", true) }
     static var livingLightMoments: Bool { livingLight && bool("livingLightMoments", true) }
     /// A `WakeStyle`, or "rotate" to take turns.
     static var wakeStyle: String { UserDefaults.standard.string(forKey: "wakeStyle") ?? WakeStyle.silk.rawValue }
@@ -274,7 +275,7 @@ enum WakeStyle: String, CaseIterable {
 /// step through it.
 enum LightScore {
     enum Reaction: Equatable {
-        case plugIn, unplug, wake(WakeStyle), glow(warm: Bool)
+        case plugIn, unplug, wake(WakeStyle), glow(warm: Bool), pulse(warm: Bool)
         var isWake: Bool { if case .wake = self { true } else { false } }
     }
 
@@ -289,6 +290,7 @@ enum LightScore {
         case .wake(.ripple): 1.15
         case .wake(.sunrise): 1.35
         case .glow: 0.9
+        case .pulse: 0.75
         }
     }
 
@@ -335,6 +337,10 @@ enum LightScore {
         case .glow(let warm):
             u.warm = warm ? 1 : 0
             u.halo = ramp(0, 0.3, t) * (1 - ramp(0.4, 0.88, t)) * 0.8
+        case .pulse(let warm):
+            // Quieter than the rest: people copy all day.
+            u.warm = warm ? 1 : 0
+            u.halo = ramp(0, 0.18, t) * (1 - ramp(0.2, 0.72, t)) * 0.64
         }
     }
 }
@@ -364,6 +370,8 @@ final class LivingLight: NSObject {
     private var run = 0
     private var onArrival: (@MainActor () -> Void)?
     private var awake: NSObjectProtocol?
+    private var lastPulse = Date.distantPast
+    private var startWidth: Float = 0
 
     static let stripDepth: CGFloat = 112
 
@@ -393,6 +401,12 @@ final class LivingLight: NSObject {
     func moment(warm: Bool) {
         guard P.livingLightMoments, let c = IslandController.shared, !c.quietForLight, coveredAt == nil, panel == nil, !LockCards.isLocked else { return }
         play(.glow(warm: warm))
+    }
+
+    /// One beat around the island. Call it before the island widens, so they grow together.
+    func pulse(warm: Bool) {
+        guard Date().timeIntervalSince(lastPulse) > 1, coveredAt == nil, panel == nil, !LockCards.isLocked else { return }
+        if play(.pulse(warm: warm)) { lastPulse = Date() }
     }
 
     /// Puts the veil up while nobody can see the desktop.
@@ -476,6 +490,7 @@ final class LivingLight: NSObject {
         base.W = Float(size.width); base.H = Float(size.height)
         base.pillX = Float(pill.midX - screen.frame.minX); base.pillY = Float(screen.frame.maxY - pill.maxY)
         base.pillW = Float(pill.width); base.pillH = Float(pill.height); base.pillR = Float(min(IslandModel.shared.cornerRadius, pill.height / 2))
+        startWidth = base.pillW
         base.side = ChargerSide.current(on: IslandController.displayID(screen)).rawValue
 
         base.peak = Float(pow(min(max(screen.maximumPotentialExtendedDynamicRangeColorComponentValue, 1), 3), 1 / 2.2))
@@ -488,7 +503,7 @@ final class LivingLight: NSObject {
         let rects: [CGRect]
         switch r {
         case .wake: rects = [whole]
-        case .glow: rects = [top]
+        case .glow, .pulse: rects = [top]
         case .plugIn, .unplug: rects = [top] + (base.side != ChargerSide.right.rawValue ? [left] : []) + (base.side != ChargerSide.left.rawValue ? [right] : [])
         }
         let scale = r.isWake ? 1 : screen.backingScaleFactor
@@ -534,7 +549,12 @@ final class LivingLight: NSObject {
         if t >= LightScore.arrival, let arrived = onArrival { onArrival = nil; arrived() }
         // Follow the island as it opens, so the glow keeps to its edge.
         if let pill = IslandController.shared?.lightPill {
-            base.pillW += (Float(pill.width) - base.pillW) * 0.2
+            if case .pulse = r {
+                let grown = Self.gentle ? Double(LightScore.ramp(0, 0.18, t)) : Motion.morphSpring.value(target: 1, time: t)
+                base.pillW = startWidth + (Float(pill.width) - startWidth) * Float(grown)
+            } else {
+                base.pillW += (Float(pill.width) - base.pillW) * 0.2
+            }
             base.pillH += (Float(pill.height) - base.pillH) * 0.2
         }
         LightScore.apply(r, at: t, to: &base)

@@ -8,7 +8,10 @@ var failures = 0
 func check(_ ok: Bool, _ what: String) { print(ok ? "  ok   \(what)" : "  FAIL \(what)"); if !ok { failures += 1 } }
 
 MainActor.assumeIsolated {
-    guard let r = LightRenderer(format: .bgra8Unorm) else { print("  skip (no Metal on this machine)"); exit(0) }
+    guard let r = LightRenderer(format: .bgra8Unorm) else {
+        guard MTLCreateSystemDefaultDevice() == nil else { print("  FAIL the shader doesn't compile"); exit(1) }
+        print("  skip (no Metal on this machine)"); exit(0)
+    }
 
     var base = LightUniforms()
     base.W = 1440; base.H = 900; base.pillX = 720; base.pillW = 190; base.pillH = 32; base.pillR = 12
@@ -40,7 +43,7 @@ MainActor.assumeIsolated {
     check(at(.plugIn, LightScore.arrival).plug > rail * 0.95, "the battery opens as the light arrives")
     check(at(.unplug, 0).unplug > rail * 0.99 && at(.unplug, 0.5).unplug < rail * 0.02, "unplugging runs back out")
     for w in WakeStyle.allCases { check(at(.wake(w), 0).wake == 0 && at(.wake(w), LightScore.duration(.wake(w)) - 0.1).wake == 1, "\(w.name) starts covered and ends clear") }
-    for e in [LightScore.Reaction.plugIn, .unplug, .glow(warm: false)] + WakeStyle.allCases.map { .wake($0) } {
+    for e in [LightScore.Reaction.plugIn, .unplug, .glow(warm: false), .pulse(warm: false)] + WakeStyle.allCases.map { .wake($0) } {
         check(LightScore.duration(e) <= 1.5, "\(e) is over within a second and a half")
     }
 
@@ -58,11 +61,19 @@ MainActor.assumeIsolated {
         var least = 255; for y in stride(from: 33, to: 900, by: 3) { for x in stride(from: 0, to: 1440, by: 3) { least = min(least, alpha(x, y)) } }
         check(least >= 252, "\(w.name) covers the screen at the start (least \(least))")
     }
-    for (name, e) in [("plug in", LightScore.Reaction.plugIn), ("unplug", .unplug), ("glow", .glow(warm: true))] + WakeStyle.allCases.map({ ($0.name, .wake($0)) }) {
+    for (name, e) in [("plug in", LightScore.Reaction.plugIn), ("unplug", .unplug), ("glow", .glow(warm: true)), ("pulse", .pulse(warm: true))] + WakeStyle.allCases.map({ ($0.name, .wake($0)) }) {
         frame(at(e, LightScore.duration(e) - 0.001))
         let left = brightest(0..<1440, 0..<900)
         check(left <= 6, "\(name) has faded out before it's taken away (most \(left)/255)")
     }
+
+    func colour(_ warm: Bool) -> (red: Int, green: Int) { frame(at(.pulse(warm: warm), 0.2)); let i = (34 * 1440 + 720) * 4; return (Int(px[i + 2]), Int(px[i + 1])) }
+    let copied = colour(false)
+    check(copied.green > 60 && copied.green > copied.red, "a copy pulses green at the island's edge")
+    check(brightest(0..<1440, 112..<900) == 0 && brightest(0..<400, 0..<900) <= 6, "and only there")
+    let undone = colour(true)
+    check(undone.red > 60 && undone.red > undone.green, "undo pulses amber")
+    check(at(.pulse(warm: false), 0.2).halo < at(.glow(warm: false), 0.35).halo && at(.pulse(warm: false), 0.2).hitA == 0, "quieter than a glow, with no ring")
 
     print("Charger side")
     check(ChargerSide.portsOnlyOnLeft(model: "MacBookPro17,1") && ChargerSide.portsOnlyOnLeft(model: "Mac14,2"), "13-inch Pro and Air: left")

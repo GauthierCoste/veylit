@@ -46,7 +46,7 @@ private struct ActionRow: View {
         let problem = r.failure.flatMap { $0.action.id == action.id ? $0.reason : nil }
         let undoable = r.actions.contains { $0.id == action.id }
         HStack(spacing: 10) {
-            icon.frame(width: 30, height: 30).accessibilityHidden(true)
+            RecentIcon(action: action).frame(width: 30, height: 30).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(action.name).font(.system(size: 13)).lineLimit(1).truncationMode(.middle)
                 Text(problem ?? "\(action.detail) · \(action.ago())").font(.system(size: 11)).foregroundStyle(problem == nil ? Ink.secondary : Ink.alarm).lineLimit(1)
@@ -78,8 +78,12 @@ private struct ActionRow: View {
             }
         }
     }
+}
 
-    @ViewBuilder private var icon: some View {
+/// The app, or the kind of file.
+struct RecentIcon: View {
+    let action: RecentAction
+    var body: some View {
         if action.kind == .quit, let i = action.bundleID.flatMap(AppIcons.icon) { Image(nsImage: i).resizable() }
         else { Image(nsImage: NSWorkspace.shared.icon(for: .init(filenameExtension: (action.name as NSString).pathExtension) ?? .data)).resizable() }
     }
