@@ -32,7 +32,7 @@ struct RecentCard: View {
             Image(systemName: "arrow.uturn.backward").font(.system(size: 20)).foregroundStyle(Ink.secondary)
             Text("Nothing to undo").font(.system(size: 13, weight: .semibold))
             Text("Apps you quit and files you move or trash in Finder wait here.").font(.system(size: 12)).foregroundStyle(Ink.secondary)
-            Text("Kept for \(P.historyHours > 24 ? "7 days" : "24 hours"), only on this Mac").font(.system(size: 11)).foregroundStyle(Ink.secondary)
+            Text("Kept for \(P.historyHours > 24 ? "\(Int(P.historyHours / 24)) days" : "24 hours"), only on this Mac").font(.system(size: 11)).foregroundStyle(Ink.secondary)
         }
         .frame(maxWidth: .infinity).frame(height: Self.height)
     }

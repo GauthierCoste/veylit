@@ -76,7 +76,7 @@ enum IslandTab: String, CaseIterable, Identifiable {
         case .focus: return "Focus"
         case .spaces: return "Desktops"
         case .shelf: return "Shelf"
-        case .clips: return "Whence"
+        case .clips: return "Clipboard"
         case .drop: return "Drop"
         case .recent: return "Undo"
         case .devices: return "Devices"
@@ -90,7 +90,7 @@ enum IslandTab: String, CaseIterable, Identifiable {
         case .focus: return "timer"
         case .spaces: return "square.grid.2x2.fill"
         case .shelf: return "tray.full.fill"
-        case .clips: return "quote.opening"
+        case .clips: return "doc.on.doc"
         case .drop: return "paperplane.fill"
         case .recent: return "arrow.uturn.backward"
         case .devices: return "headphones"
@@ -132,6 +132,7 @@ final class IslandModel {
     var pinned = false
     var tab: IslandTab = .home
     var modules = Module.enabled
+    var clips = P.clipsTab
     var hovering = false
     var geometry = IslandGeometry()
     var style: IslandStyle = P.style
@@ -140,7 +141,7 @@ final class IslandModel {
     /// Space either side of what's in the open island.
     var cardInset: CGFloat { compact ? 14 : 20 }
     /// The Desktops and Clipboard tabs each make the tab bar one icon longer.
-    private var expandedWidth: CGFloat { (compact ? 432 : 500) + (P.spaces ? 28 : 0) + (P.clipsTab ? 28 : 0) }
+    private var expandedWidth: CGFloat { (compact ? 432 : 500) + (P.spaces ? 28 : 0) + (clips ? 28 : 0) }
     var hud: HUDKind?
     var hudValue: Double = 0
     var hudCharging = false
@@ -288,6 +289,11 @@ final class IslandModel {
         tabForward = (all.firstIndex(of: newTab) ?? 0) > (all.firstIndex(of: tab) ?? 0)
         userChoseTab = true
         withAnimation(Motion.pick(Motion.morph)) { tab = newTab }
+    }
+
+    func clipsChanged() {
+        withAnimation(Motion.pick(Motion.morph)) { clips = P.clipsTab }
+        leaveIfOff()
     }
 
     func leaveIfOff() {

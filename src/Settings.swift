@@ -460,9 +460,12 @@ private struct ClipboardPane: View {
         Form {
             Section { PaneHeader(pane: .clipboard, detail: "What you copied, closed and moved, ready to bring back. ⌃⌥V opens your copies. The Undo tab in the island has the rest.") }
             Section {
+                Toggle("Show Clipboard in the island", isOn: $tab).disabled(!enabled)
+                    .onChange(of: tab) { _, _ in IslandModel.shared.clipsChanged() }
+            }
+            Section {
                 Toggle("Keep clipboard history", isOn: $enabled)
-                Toggle("Show Whence in the island: my latest copies and where they came from", isOn: $tab).disabled(!enabled)
-                    .onChange(of: tab) { _, on in if !on, IslandModel.shared.tab == .clips { IslandModel.shared.tab = .media } }
+                    .onChange(of: enabled) { _, _ in IslandModel.shared.clipsChanged() }
                 Toggle("Find words inside copied images", isOn: $words).disabled(!enabled)
                 Toggle("Preview copied links", isOn: $previews).disabled(!enabled)
                 Toggle("Remember where copies came from", isOn: $sources).disabled(!enabled)

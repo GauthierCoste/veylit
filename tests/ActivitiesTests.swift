@@ -147,6 +147,11 @@ func runTests() {
     check(island.compactKind == .idle && model.taskPinned, "not without Notes, which keeps the choice")
     check(!Help.shortcuts.contains { $0.id == 2 } && !Help.gestures().contains { $0.name.contains("song") }, "help leaves out what's off")
     model.note = ""; model.taskPinned = false
+    P.set(true, "clipsTab"); island.clipsChanged(); island.select(.clips)
+    check(island.tab == .clips && IslandTab.bar.contains(.clips), "Clipboard can have its own tab")
+    P.set(false, "clipboardHistory"); island.clipsChanged()
+    check(island.tab == .focus && !IslandTab.bar.contains(.clips), "and leaves with the history")
+    P.set(nil, "clipboardHistory"); P.set(nil, "clipsTab"); island.clipsChanged()
     for module in Module.allCases { P.set(nil, module.key) }
     island.modules = Module.enabled
     check(island.modules.count == 4 && IslandTab.home == .media, "everything is on until switched off")
