@@ -50,6 +50,18 @@ check((try? JSONDecoder().decode([ClipItem].self, from: Data(old.utf8)))?.first?
 let a = RecentAction(kind: .trash, name: "a", moves: [.init(from: "x", to: "y")])
 check((try? JSONDecoder().decode(RecentAction.self, from: JSONEncoder().encode(a))) == a, "actions save and load")
 
+print("Undo rows")
+func did(_ kind: RecentAction.Kind, _ moves: [(String, String)] = [], date: Date = Date()) -> RecentAction {
+    RecentAction(kind: kind, name: "a", moves: moves.map { .init(from: $0.0, to: $0.1) }, date: date)
+}
+check(did(.quit).detail == "Quit", "an app you quit")
+check(did(.move, [("/x/Docs/a", "/x/Desk/a")]).detail == "Moved from Docs to Desk", "says where from and where to")
+check(did(.move, [("/x/Docs/a", "/x/Desk/a"), ("/y/Docs/b", "/x/Desk/b")]).detail == "Moved to Desk", "leaves out the origin when there are several")
+check(did(.trash, [("/x/Down/a", "/t/a")]).detail == "Trashed from Down" && did(.trash, [("/x/a", "/t/a"), ("/y/b", "/t/b")]).detail == "Trashed", "the same for the Trash")
+check(did(.rename, [("/x/old.txt", "/x/a")]).detail == "Renamed from old.txt", "gives the old name")
+let noon = Date(timeIntervalSince1970: 1_000_000)
+check([5, 120, 7200, 90_000, 200_000].map { did(.quit, date: noon.addingTimeInterval(-$0)).ago(now: noon) } == ["Just now", "2 min ago", "2 hr ago", "1 day ago", "2 days ago"], "says how long ago")
+
 print("Words in images")
 let img = NSImage(size: NSSize(width: 600, height: 160), flipped: false) { r in
     NSColor.white.setFill(); r.fill()
