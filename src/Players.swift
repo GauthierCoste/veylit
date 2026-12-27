@@ -124,6 +124,13 @@ final class Players {
         return found
     }
 
+    /// What a player may show. Privacy leaves only which app it is.
+    func face(_ player: Player) -> (title: String, detail: String, picture: NSImage?) {
+        let name = app(player).name
+        if Activities.shared.privacy { return (name, player.playing ? "Playing" : "Paused", nil) }
+        return (player.title, player.artist.isEmpty ? name : player.artist, pictures[player.track])
+    }
+
     // MARK: the helper
 
     /// The card came on screen. Each call needs one `leave`.
@@ -247,7 +254,7 @@ private struct PlayerRow: View {
     let player: Player
     @State private var hover = false
     var body: some View {
-        let players = Players.shared, app = players.app(player), control = players.control(player)
+        let players = Players.shared, app = players.app(player), control = players.control(player), face = players.face(player)
         HStack(spacing: 10) {
             if SecondPlayer.shared.blocked == player.app, control == .own {
                 AllowButton(name: app.name)
@@ -255,10 +262,10 @@ private struct PlayerRow: View {
             } else {
                 Button { players.pick(player); haptic() } label: {
                     HStack(spacing: 10) {
-                        ArtworkView(image: players.pictures[player.track], appIcon: app.icon, size: 26, radius: 6)
+                        ArtworkView(image: face.picture, appIcon: app.icon, size: 26, radius: 6)
                         HStack(spacing: 5) {
-                            Text(player.title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
-                            Text(player.artist.isEmpty ? app.name : player.artist).font(.system(size: 12)).foregroundStyle(Ink.tertiary).lineLimit(1).layoutPriority(-1)
+                            Text(face.title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                            Text(face.detail).font(.system(size: 12)).foregroundStyle(Ink.tertiary).lineLimit(1).layoutPriority(-1)
                         }
                         Spacer(minLength: 6)
                         if player.playing { Waveform(playing: true, color: Ink.secondary, bars: 3).frame(width: 13, height: 11) }
@@ -267,7 +274,7 @@ private struct PlayerRow: View {
                 }
                 .buttonStyle(.plain)
                 .help("Show \(app.name) above")
-                .accessibilityLabel("\(player.title), \(player.artist.isEmpty ? app.name : player.artist), \(player.playing ? "playing" : "paused") in \(app.name)")
+                .accessibilityLabel(Activities.shared.privacy ? "\(face.title), \(face.detail)" : "\(face.title), \(face.detail), \(player.playing ? "playing" : "paused") in \(app.name)")
                 .accessibilityHint("Shows it in the card above")
             }
             if control == .open { OpenPlayerButton(player: player, size: 26) } else { PlayPauseButton(player: player, size: 26, symbol: 12) }
@@ -315,15 +322,15 @@ private struct OpenPlayerButton: View {
 struct PickedPlayerCard: View {
     let player: Player
     var body: some View {
-        let players = Players.shared, compact = IslandModel.shared.compact, app = players.app(player)
+        let players = Players.shared, compact = IslandModel.shared.compact, app = players.app(player), face = players.face(player)
         HStack(alignment: .center, spacing: 14) {
             Button { players.open(player) } label: {
-                ArtworkView(image: players.pictures[player.track], appIcon: app.icon, size: compact ? 48 : 60, radius: compact ? 11 : 13)
+                ArtworkView(image: face.picture, appIcon: app.icon, size: compact ? 48 : 60, radius: compact ? 11 : 13)
             }
             .buttonStyle(HoverLiftStyle()).help("Open \(app.name)")
             VStack(alignment: .leading, spacing: 2) {
-                Text(player.title).font(.system(size: 15, weight: .semibold)).tracking(-0.2).lineLimit(1)
-                Text(player.artist.isEmpty ? app.name : player.artist).font(.system(size: 13)).foregroundStyle(Ink.secondary).lineLimit(1)
+                Text(face.title).font(.system(size: 15, weight: .semibold)).tracking(-0.2).lineLimit(1)
+                Text(face.detail).font(.system(size: 13)).foregroundStyle(Ink.secondary).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Waveform(playing: player.playing, color: Ink.secondary).frame(width: 20, height: 16).opacity(player.playing ? 1 : 0.45)

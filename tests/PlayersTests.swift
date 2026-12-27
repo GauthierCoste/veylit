@@ -59,6 +59,22 @@ MainActor.assumeIsolated {
     players.pick(list[0]); show([one(spotify, main: true)], main: spotify)
     check("a picked player that closes gives the card back", players.picked == nil && players.featured == nil)
 
+    // Privacy.
+    var video = one(chrome, title: "A private video"); video.artist = "Someone"
+    media.active = true; media.bundleID = spotify
+    players.apply(.init(players: [video, one(spotify, main: true)], pictures: [video.track: NSImage(size: NSSize(width: 4, height: 4))]))
+    let open = players.face(video)
+    check("a row shows the title, artist and picture", open.title == "A private video" && open.detail == "Someone" && open.picture != nil)
+    Activities.shared.privacy = true
+    let hidden = players.face(video)
+    check("privacy leaves only the app's name", hidden.title == players.app(video).name && hidden.detail == "Playing" && hidden.picture == nil)
+    video.playing = false
+    check("and whether it's paused", players.face(video).detail == "Paused")
+    players.pick(video)
+    check("a player can still be picked with privacy on", players.featured?.app == chrome)
+    Activities.shared.privacy = false; players.pick(players.list[1])
+    check("the title comes back afterwards", players.face(video).title == "A private video")
+
     // Time.
     var song = one(chrome); song.stamp = Date(timeIntervalSince1970: 0)
     check("time moves while it plays, and stops at the end", song.elapsed(at: Date(timeIntervalSince1970: 5)) == 15 && song.elapsed(at: Date(timeIntervalSince1970: 500)) == 100)

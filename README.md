@@ -90,7 +90,7 @@ those, download the latest version once by hand.
 - **Pets.** Pick a cat, dog, wolf, parrot, bunny or penguin in Settings, Island. Each one crosses the notch
   in its own way, keeps its own habits, and curls up when you're away. Off until you choose one.
 - **Shortcuts:** ⌃⌥Space island · ⌃⌥V clipboard · ⌃⌥Z undo · ⌃⌥N note · ⌃⌥P privacy mode. The ? in the island lists them all, with the gestures.
-- **Privacy mode** hides titles, notes and alerts with one shortcut, for screen sharing.
+- **Privacy mode** hides titles, notes and alerts with one shortcut, for screen sharing. In the list of what's playing, only app names stay.
 
 ## Performance
 
