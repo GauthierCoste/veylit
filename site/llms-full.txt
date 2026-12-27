@@ -26,9 +26,10 @@ Veylit is a Dynamic Island for the Mac. On a MacBook with a notch it wraps aroun
 - Focus: timed sessions with a progress ring in the menu bar.
 - Shelf: drop files on the island to keep them handy without moving the originals.
 - Privacy: hides titles, notes and alerts automatically while the screen is shared or mirrored.
+- Pets (off by default): a cat, dog, wolf, parrot, bunny or penguin that lives in the notch, each with its own behaviour.
 - HUDs: volume, brightness and charging shown in the island.
 - Styles: Notch (black, flush), Liquid Glass, and Floating.
-- Automatic updates: checks GitHub once a day, verifies each download with the project's Ed25519 key, installs on restart.
+- Automatic updates: checks GitHub once a day, verifies each download with the project's Ed25519 key, installs when you're away from your Mac or when you quit Veylit.
 
 ## FAQ
 

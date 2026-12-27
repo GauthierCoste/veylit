@@ -18,8 +18,9 @@ var track = (function () {
 document.querySelectorAll("[data-download]").forEach(function (a) {
   a.addEventListener("click", function () { track("Website.downloadClicked", a.getAttribute("data-download")); });
 });
-document.querySelectorAll('a[href*="selar.com/showlove"]').forEach(function (a) {
-  a.addEventListener("click", function () { track("Website.supportClicked"); });
+// Counts clicks through to a payment page, with the amount picked on /support.
+document.querySelectorAll("[data-support]").forEach(function (a) {
+  a.addEventListener("click", function () { track("Website.supportClicked", a.getAttribute("data-support")); });
 });
 
 // Copy the Homebrew command

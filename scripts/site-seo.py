@@ -185,7 +185,7 @@ def stamp():
             open(os.path.join(SITE, name), "w", encoding="utf-8").write(new)
             changed.append(name)
 
-    for name in ("index.html", "send-files-mac-to-windows/index.html"):
+    for name in ("index.html", "send-files-mac-to-windows/index.html", "support/index.html"):
         old = new = open(os.path.join(SITE, name), encoding="utf-8").read()
         new = re.sub(r'(data-v="version">)[^<]*', rf"\g<1>{version}", new)
         new = re.sub(r'(data-v="size">)[^<]*', rf"\g<1>{size}", new)

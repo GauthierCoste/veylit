@@ -41,6 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = FocusTasks.shared
         if env["VEYLIT_SKIP_BT"] == nil { BluetoothEngine.shared.start() }
         ClipboardModel.shared.start()
+        PetStage.shared.schedule(first: true)
         RecentsModel.shared.start()
         PrivacyGuard.shared.start(); WindowDrag.shared.sync(); Unlock.shared.watch()
         NSApp.servicesProvider = dropServices
@@ -386,6 +387,13 @@ enum Debug {
                 try? (IslandController.shared?.debugState ?? "no island").write(toFile: path, atomically: true, encoding: .utf8)
             }
         case "/focus": Activities.shared.start(minutes: Int(q("minutes") ?? "25") ?? 25)
+        case "/pet":
+            if q("awake") == "1" { DebugFlags.awake = true }
+            if let on = q("notch") { DebugFlags.notch = on == "1"; IslandController.shared?.layout() }
+            if let kind = q("kind") { withAnimation(Motion.pick(Motion.morph)) { PetStage.shared.choose(PetKind(rawValue: kind)) } }
+            if q("visit") == "1" { PetStage.shared.tryVisit(force: true) }
+            if let path = q("film") { IslandController.shared?.film(to: path, seconds: Double(q("seconds") ?? "5") ?? 5) }
+            if let path = q("frames") { try? "\(PetStage.shared.canvas?.frames ?? -1) \(PetStage.shared.floor)".write(toFile: path, atomically: true, encoding: .utf8) }
         case "/endfocus": Activities.shared.reset()
         case "/snapshot":
             let path = q("path") ?? NSTemporaryDirectory() + "veylit-island.png"

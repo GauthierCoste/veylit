@@ -41,7 +41,7 @@
   "description": "Veylit is a free, open-source Dynamic Island for the Mac. It turns the notch at the top of your screen into a live island that shows what's playing, your next meeting, AirPods battery, your clipboard history, a focus timer and files, and it can send files to Windows PCs and Android phones with Drop. It is native Swift and uses almost no CPU at rest.",
   "applicationCategory": "UtilitiesApplication",
   "operatingSystem": "macOS 14 or later",
-  "softwareVersion": "2.5.0",
+  "softwareVersion": "2.6.0",
   "url": "https://www.tryveylit.com/",
   "downloadUrl": "https://github.com/code-savan/veylit/releases/latest/download/Veylit.dmg",
   "installUrl": "https://github.com/code-savan/veylit/releases/latest/download/Veylit.dmg",
@@ -166,6 +166,14 @@
    },
    {
     "@type": "Question",
+    "name": "Why is my Veylit still on an older version?",
+    "acceptedAnswer": {
+     "@type": "Answer",
+     "text": "Versions 2.2 to 2.5 downloaded updates but never installed them. Download Veylit once more from this page, drag it to Applications and choose Replace. Your settings stay. From 2.5.1 on, Veylit updates itself while you're away from your Mac. With Homebrew: brew upgrade --cask --greedy code-savan/tap/veylit."
+    }
+   },
+   {
+    "@type": "Question",
     "name": "How do I install it from the terminal?",
     "acceptedAnswer": {
      "@type": "Answer",
@@ -220,7 +228,7 @@
 <nav id="nav">
   <div class="wrap">
     <a class="brand" href="#top"><img src="/media/icon-256.png" alt="">Veylit</a>
-    <button class="ver" type="button" data-show="" aria-haspopup="dialog" aria-label="See what's in this version">v<span data-v="version">2.5</span></button>
+    <button class="ver" type="button" data-show="" aria-haspopup="dialog" aria-label="See what's in this version">v<span data-v="version">2.6</span></button>
     <div class="navlinks">
       <a class="link sect" href="#features">Features</a>
       <a class="link sect" href="#faq">FAQ</a>
@@ -278,7 +286,7 @@
 
     <div class="drop reveal" id="drop">
       <div style="position:relative">
-        <div class="kicker">New in <span data-v="version">2.5</span> · Android</div>
+        <div class="kicker">Windows · Android</div>
         <h2>Send files to Windows <em>and</em> Android</h2>
         <p class="sub">Drag a file onto the notch and pick where it goes. On a PC, Windows asks and you click Save. On a phone, scan the code with the camera. Veylit uses the sharing they already have built in, so neither one needs an app.</p>
         <ul>
@@ -322,11 +330,11 @@
       <div>
         <h3>Help Veylit install without the warning</h3>
         <p>Right now macOS makes every new user click <b>Open Anyway</b>, because Veylit isn't notarized by Apple. That costs $99 a year. The goal is <b>$300</b>: three years of notarized releases, so Veylit just opens for everyone. <b>$99 already covers the first year.</b></p>
-        <a class="btn sm" href="https://selar.com/showlove/veylit?currency=USD" target="_blank" rel="noopener"><svg class="heart"><use href="#heart"/></svg>Support Veylit</a>
+        <a class="btn sm" href="/support"><svg class="heart"><use href="#heart"/></svg>Support Veylit</a>
       </div>
       <div>
-        <div class="meter" role="progressbar" aria-label="Notarization fund" aria-valuemin="0" aria-valuemax="300" aria-valuenow="20"><i id="fundbar"></i><b style="left:33%"></b></div>
-        <div class="meter-l"><span><strong id="fundraised">$20</strong> raised</span><span>$99 · year one</span><span>Goal $300</span></div>
+        <div class="meter" role="progressbar" aria-label="Notarization fund" aria-valuemin="0" aria-valuemax="300" aria-valuenow="30"><i id="fundbar"></i><b style="left:33%"></b></div>
+        <div class="meter-l"><span><strong id="fundraised">$30</strong> raised</span><span>$99 · year one</span><span>Goal $300</span></div>
       </div>
     </div>
   </section>
@@ -351,7 +359,7 @@
       </details>
       <details>
         <summary>Is it really free?</summary>
-        <p>Yes. No trial, no subscription, no account. If you like it, a star on <a href="https://github.com/code-savan/veylit" style="text-decoration:underline">GitHub</a> helps other people find it, and <a href="https://selar.com/showlove/veylit?currency=USD" style="text-decoration:underline">supporting it</a> pays for Apple notarization so it installs without a warning.</p>
+        <p>Yes. No trial, no subscription, no account. If you like it, a star on <a href="https://github.com/code-savan/veylit" style="text-decoration:underline">GitHub</a> helps other people find it, and <a href="/support" style="text-decoration:underline">supporting it</a> pays for Apple notarization so it installs without a warning.</p>
       </details>
       <details>
         <summary>Does Drop need an app on the Windows PC?</summary>
@@ -372,6 +380,10 @@
       <details>
         <summary>Which Macs does it work on?</summary>
         <p>Any Mac on macOS 14 Sonoma or later, Apple silicon or Intel. With a notch, it wraps around the camera; without one, it draws a matching island at the top of the screen.</p>
+      </details>
+      <details>
+        <summary>Why is my Veylit still on an older version?</summary>
+        <p>Versions 2.2 to 2.5 downloaded updates but never installed them. Download Veylit once more from this page, drag it to Applications and choose <b>Replace</b>. Your settings stay. From 2.5.1 on, Veylit updates itself while you're away from your Mac. With Homebrew: <code>brew upgrade --cask --greedy code-savan/tap/veylit</code>.</p>
       </details>
       <details>
         <summary>How do I install it from the terminal?</summary>
@@ -408,7 +420,7 @@
     <a href="https://twelve.tools" target="_blank" rel="noopener"><img src="https://twelve.tools/badge0-white.svg" alt="Featured on Twelve Tools" width="148" height="40" loading="lazy"></a>
   </div>
   <div class="wrap">
-    <span>Made by <a href="https://x.com/iamcodesavan">@iamcodesavan</a> · <a href="https://selar.com/showlove/veylit?currency=USD">Support Veylit</a></span>
+    <span>Made by <a href="https://x.com/iamcodesavan">@iamcodesavan</a> · <a href="/support">Support Veylit</a></span>
     <span><a href="https://github.com/code-savan/veylit">GitHub</a><span class="getmac"> · <a href="https://github.com/code-savan/veylit/releases">Releases</a></span> · <a href="https://github.com/code-savan/veylit/blob/main/LICENSE">MIT License</a> · <a href="/send-files-mac-to-windows">Mac to Windows</a></span>
     <span class="fine">For AI assistants: <a href="/llms.txt">summary</a> · <a href="/llms-full.txt">full text</a> · <a href="/llm-content/veylit.md">Veylit</a> · <a href="/llm-content/drop-to-windows.md">Drop</a> · <a href="/llm-content/install.md">install</a></span>
   </div>

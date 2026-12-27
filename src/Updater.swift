@@ -6,7 +6,9 @@
 //     private update key (scripts/sign_update.swift). Only builds signed with
 //     that key are installed; anything else is refused.
 //  4. It mounts the DMG, checks the app inside (bundle id, newer version,
-//     intact code signature), then swaps it in when Veylit quits and relaunches.
+//     intact code signature) and keeps it ready.
+//  5. It swaps the new version in and reopens when you're away from the Mac, when
+//     you click Restart to Update, or when Veylit quits, whichever comes first.
 //
 // The update check sends nothing about you: it's a plain request to GitHub's
 // public API.
@@ -21,7 +23,7 @@ final class Updater {
 
     /// Public half of the update signing key. The private half never leaves
     /// the maintainer's Mac (~/.veylit/update-signing-key).
-    static let publicKey = "+lYPkOmN/f8/XrazY6+cKtyvmlowf8dD5/tR0WFh08M="
+    nonisolated static let publicKey = "+lYPkOmN/f8/XrazY6+cKtyvmlowf8dD5/tR0WFh08M="
     static let repo = "code-savan/veylit"
 
     enum State: Equatable {
@@ -33,11 +35,12 @@ final class Updater {
     var lastChecked: Date? = UserDefaults.standard.object(forKey: "updateLastChecked") as? Date
     @ObservationIgnored private var staged: URL?
     @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var awayTimer: Timer?
     @ObservationIgnored private var release: Release?
 
     struct Release { let version: String; let dmg: URL; let sig: URL; let notes: String; let page: URL? }
 
-    static var currentVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0" }
+    nonisolated static var currentVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0" }
     static var autoCheck: Bool { P.bool("updateAutoCheck", true) }
     static var autoInstall: Bool { P.bool("updateAutoDownload", true) }
 
@@ -48,6 +51,7 @@ final class Updater {
         t.tolerance = 300
         RunLoop.main.add(t, forMode: .common)
         timer = t
+        resume()
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { self.checkIfDue() }
     }
 
@@ -105,7 +109,7 @@ final class Updater {
                        page: (json["html_url"] as? String).flatMap(URL.init(string:)))
     }
 
-    static func isNewer(_ a: String, than b: String) -> Bool {
+    nonisolated static func isNewer(_ a: String, than b: String) -> Bool {
         let x = a.split(separator: ".").map { Int($0) ?? 0 }, y = b.split(separator: ".").map { Int($0) ?? 0 }
         for i in 0..<max(x.count, y.count) {
             let p = i < x.count ? x[i] : 0, q = i < y.count ? y[i] : 0
@@ -124,24 +128,78 @@ final class Updater {
                 let dir = try Updater.workDir()
                 let sigData = try await Updater.fetch(r.sig, maxBytes: 4096)
                 let dmgURL = dir.appendingPathComponent("Veylit-\(r.version).dmg")
-                try await Updater.fetchFile(r.dmg, to: dmgURL) { p in Task { @MainActor in Updater.shared.state = .downloading(p) } }
-                guard Updater.verify(file: dmgURL, signature: sigData) else {
+                try await Updater.fetchFile(r.dmg, to: dmgURL) { p in Task { @MainActor in Updater.shared.progressed(p) } }
+                guard await Updater.verified(dmgURL, sigData) else {
                     try? FileManager.default.removeItem(at: dmgURL)
                     throw UpdateError.message("The download didn't match Veylit's signature, so it wasn't installed.")
                 }
+                // Kept beside the download, so a restart can check it again and carry on.
+                try sigData.write(to: dmgURL.appendingPathExtension("sig"))
                 let app = try await Updater.extract(dmgURL, into: dir, expecting: r.version)
-                staged = app
-                state = .ready(r.version)
-                LiveCenter.shared.post(title: "Veylit \(r.version) is ready", detail: "It installs the next time Veylit restarts.", kind: "download", notify: false)
+                ready(app, r.version)
+                LiveCenter.shared.post(title: "Veylit \(r.version) is ready", detail: Updater.autoInstall ? "It installs by itself when you're away." : "Install it from Settings › About.", kind: "download", notify: false)
             } catch {
                 state = .failed(error.localizedDescription)
             }
         }
     }
 
+    /// Progress arrives as separate tasks, and the last one can land after the update is
+    /// ready (or has failed). It must never put the state back to "downloading".
+    func progressed(_ p: Double) {
+        guard case .downloading = state else { return }
+        state = .downloading(p)
+    }
+
+    private func ready(_ app: URL, _ version: String) {
+        staged = app
+        state = .ready(version)
+        guard awayTimer == nil else { return }
+        let t = Timer(timeInterval: 60, repeats: true) { _ in MainActor.assumeIsolated { Updater.shared.installIfAway() } }
+        t.tolerance = 15
+        RunLoop.main.add(t, forMode: .common)
+        awayTimer = t
+    }
+
+    /// Picks up an update that was downloaded before Veylit last closed, and checks it
+    /// again from scratch. Anything old or incomplete is cleared.
+    private func resume() {
+        let dir = P.support("Updates")
+        guard let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return }
+        let found = files.first { $0.pathExtension == "dmg" && Updater.isNewer(Updater.version(of: $0), than: Updater.currentVersion) }
+        guard let dmg = found, let sig = try? Data(contentsOf: dmg.appendingPathExtension("sig")) else { Updater.clear(dir); return }
+        let version = Updater.version(of: dmg)
+        state = .checking
+        Task {
+            do {
+                guard await Updater.verified(dmg, sig) else { throw UpdateError.message("The saved update is damaged.") }
+                try? FileManager.default.removeItem(at: dir.appendingPathComponent("Veylit.app"))
+                ready(try await Updater.extract(dmg, into: dir, expecting: version), version)
+            } catch {
+                Updater.clear(dir)
+                state = .idle
+            }
+        }
+    }
+
+    nonisolated static func version(of dmg: URL) -> String {
+        dmg.deletingPathExtension().lastPathComponent.replacingOccurrences(of: "Veylit-", with: "")
+    }
+
+    nonisolated private static func verified(_ dmg: URL, _ sig: Data) async -> Bool { verify(file: dmg, signature: sig) }
+
+    /// Empties the folder, letting go of a disk image left mounted by a crash.
+    private static func clear(_ dir: URL) {
+        let mount = dir.appendingPathComponent("mnt")
+        if FileManager.default.fileExists(atPath: mount.appendingPathComponent("Veylit.app").path) {
+            _ = try? run("/usr/bin/hdiutil", ["detach", mount.path, "-force"])
+        }
+        try? FileManager.default.removeItem(at: dir)
+    }
+
     static func workDir() throws -> URL {
         let dir = P.support("Updates")
-        try? FileManager.default.removeItem(at: dir)
+        clear(dir)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         return dir
     }
@@ -176,7 +234,7 @@ final class Updater {
     }
 
     /// Ed25519 over the whole DMG. The .sig file holds the base64 signature.
-    static func verify(file: URL, signature sigData: Data) -> Bool {
+    nonisolated static func verify(file: URL, signature sigData: Data) -> Bool {
         guard let keyData = Data(base64Encoded: publicKey),
               let key = try? Curve25519.Signing.PublicKey(rawRepresentation: keyData),
               let sigText = String(data: sigData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -186,7 +244,7 @@ final class Updater {
     }
 
     /// Mounts the DMG and copies out Veylit.app after checking it.
-    static func extract(_ dmg: URL, into dir: URL, expecting version: String) async throws -> URL {
+    nonisolated static func extract(_ dmg: URL, into dir: URL, expecting version: String) async throws -> URL {
         let mount = dir.appendingPathComponent("mnt")
         try FileManager.default.createDirectory(at: mount, withIntermediateDirectories: true)
         try run("/usr/bin/hdiutil", ["attach", dmg.path, "-nobrowse", "-readonly", "-noautoopen", "-mountpoint", mount.path])
@@ -203,7 +261,7 @@ final class Updater {
     }
 
     @discardableResult
-    static func run(_ tool: String, _ args: [String]) throws -> String {
+    nonisolated static func run(_ tool: String, _ args: [String]) throws -> String {
         let p = Process(); p.executableURL = URL(fileURLWithPath: tool); p.arguments = args
         let out = Pipe(); p.standardOutput = out; p.standardError = out
         try p.run(); p.waitUntilExit()
@@ -216,52 +274,83 @@ final class Updater {
 
     @ObservationIgnored private var installing = false
 
-    /// Swaps the staged app in after Veylit quits, then (optionally) opens it.
+    /// Swaps the new version in, then (optionally) quits and opens it.
+    /// The swap happens first, in one step, while Veylit is still here to notice a problem:
+    /// if it fails, the current version stays put and keeps running.
     func installAndRelaunch(relaunch: Bool = true) {
         guard let staged, !installing else { return }
         let dest = Bundle.main.bundleURL
-        guard FileManager.default.isWritableFile(atPath: dest.deletingLastPathComponent().path) else {
-            // Can't write next to the app (e.g. installed by another user): open the DMG instead.
-            NSWorkspace.shared.activateFileViewerSelecting([staged])
+        installing = true
+        do { try Updater.swap(staged, into: dest) } catch {
+            NSLog("Veylit updater: couldn't install: \(error)")
+            installing = false
+            awayTimer?.invalidate(); awayTimer = nil      // don't keep trying on its own
             state = .failed("Veylit can't replace itself here. Drag the new Veylit into Applications.")
+            if relaunch, !quietly { NSWorkspace.shared.activateFileViewerSelecting([staged]) }
             return
         }
-        let script = """
-        #!/bin/sh
-        # Wait for Veylit to quit, swap in the new version, keep the old one if anything fails.
-        while /bin/kill -0 \(ProcessInfo.processInfo.processIdentifier) 2>/dev/null; do sleep 0.2; done
-        DEST="$1"; NEW="$2"
-        /bin/rm -rf "$DEST.old"
-        if /bin/mv "$DEST" "$DEST.old" && /usr/bin/ditto "$NEW" "$DEST"; then
-          /bin/rm -rf "$DEST.old" "$NEW"
-        else
-          /bin/rm -rf "$DEST"; /bin/mv "$DEST.old" "$DEST"
-        fi
-        [ "$3" = "relaunch" ] && /usr/bin/open "$DEST"
-        exit 0
-        """
-        let scriptURL = staged.deletingLastPathComponent().appendingPathComponent("install.sh")
-        do {
-            try script.write(to: scriptURL, atomically: true, encoding: .utf8)
-            let p = Process()
-            p.executableURL = URL(fileURLWithPath: "/bin/sh")
-            p.arguments = [scriptURL.path, dest.path, staged.path, relaunch ? "relaunch" : "quit"]
-            try p.run()
-            installing = true
-            if relaunch { NSApp.terminate(nil) }
-        } catch {
-            NSLog("Veylit updater: couldn't start installer: \(error)")
-            state = .failed("Couldn't start the installer.")
-        }
+        self.staged = nil
+        try? FileManager.default.removeItem(at: staged.deletingLastPathComponent())
+        guard relaunch else { return }
+        // Opens the new version once this one has gone, without taking focus.
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", "while /bin/kill -0 \(ProcessInfo.processInfo.processIdentifier) 2>/dev/null; do sleep 0.1; done; exec /usr/bin/open -g \"$1\"", "sh", dest.path]
+        do { try p.run(); NSApp.terminate(nil) }
+        catch { NSLog("Veylit updater: couldn't reopen: \(error)") }   // the new version is in place for next time
+    }
+
+    /// Puts `new` where `dest` is. Both exist at every moment, so a shutdown or a crash
+    /// halfway can't leave the Mac without Veylit.
+    nonisolated static func swap(_ new: URL, into dest: URL) throws {
+        let fm = FileManager.default
+        if renamex_np(new.path, dest.path, UInt32(RENAME_SWAP)) == 0 { try? fm.removeItem(at: new); return }
+        // Another disk, or an app another user installed: copy it next to the old one first.
+        let near = dest.deletingLastPathComponent().appendingPathComponent(".Veylit-\(UUID().uuidString).app")
+        defer { try? fm.removeItem(at: near) }
+        try fm.copyItem(at: new, to: near)
+        if renamex_np(near.path, dest.path, UInt32(RENAME_SWAP)) == 0 { return }
+        // A disk that can't swap in one step.
+        let old = near.appendingPathExtension("old")
+        try fm.moveItem(at: dest, to: old)
+        do { try fm.moveItem(at: near, to: dest) } catch { try fm.moveItem(at: old, to: dest); throw error }
+        try? fm.removeItem(at: old)
     }
 
     /// If an update is staged when Veylit quits, swap it in (no relaunch).
     func installOnQuitIfReady() {
-        if let path = UserDefaults.standard.string(forKey: "updateDebugLog") {
-            try? "quit state=\(state) staged=\(staged?.path ?? "none") auto=\(Updater.autoInstall) installing=\(installing)\n".write(toFile: path, atomically: true, encoding: .utf8)
-        }
-        guard case .ready = state, staged != nil, Updater.autoInstall, !installing else { return }
+        guard case .ready = state, Updater.autoInstall else { return }
         installAndRelaunch(relaunch: false)
+    }
+
+    // MARK: install while you're away
+
+    @ObservationIgnored private var quietly = false
+
+    func installIfAway() {
+        guard case .ready = state, Updater.autoInstall, !installing else { return }
+        let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
+        guard Updater.isAway(idle: idle, locked: LockCards.isLocked, playing: MediaModel.shared.playing, busy: Updater.busy) else { return }
+        quietly = true
+        installAndRelaunch()
+        quietly = false
+    }
+
+    /// Reopening takes a second or two. Nobody should ever see it happen: five minutes without
+    /// touching the Mac, a locked screen, or half an hour if something is playing (a film, say).
+    nonisolated static func isAway(idle: TimeInterval, locked: Bool, playing: Bool, busy: Bool) -> Bool {
+        !busy && (locked || idle >= (playing ? 1800 : 300))
+    }
+
+    /// Anything reopening would interrupt or forget.
+    private static var busy: Bool {
+        let a = Activities.shared, d = DropModel.shared, l = LiveCenter.shared
+        return a.running || a.completed || a.awake || a.privacy
+            || d.activeTransfer != nil || d.link != nil || d.phoneInvite != nil || !d.staged.isEmpty
+            || l.alarmRinging || !l.activities.isEmpty
+            || IslandModel.shared.mode == .expanded
+            || NSApp.windows.contains { $0.isVisible && $0.styleMask.contains(.titled) }
+            || NoteWindow.shared.isOpen
     }
 }
 

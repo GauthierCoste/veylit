@@ -6,7 +6,7 @@
 
 import AppKit
 
-extension P { static var clipSources: Bool { bool("clipSources", true) } }
+extension P { static var clipSources: Bool { bool("clipSources", false) } }
 
 enum ClipLook {
     /// The page's address, if the browser left it on the clipboard.

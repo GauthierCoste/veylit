@@ -99,11 +99,11 @@ private struct DevicePicker: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 10) {
                     if m.linkIsBest { LinkTile(armed: armed, best: true) }
-                    ForEach(m.devices) { d in DeviceTile(device: d, armed: armed).transition(.scale(scale: 0.6).combined(with: .opacity)) }
-                    ForEach(m.absentRemembered.prefix(m.devices.isEmpty ? 2 : 1)) { r in GhostTile(device: r, armed: armed) }
+                    ForEach(m.offered) { d in DeviceTile(device: d, armed: armed).transition(.scale(scale: 0.6).combined(with: .opacity)) }
+                    ForEach(m.absentRemembered.prefix(m.offered.isEmpty ? 2 : 1)) { r in GhostTile(device: r, armed: armed) }
                     PhoneTile(armed: armed)
                     if P.dropLink && !m.linkIsBest { LinkTile(armed: armed) }
-                    if m.devices.isEmpty { SearchHint().padding(.leading, 4) }
+                    if m.offered.isEmpty { SearchHint().padding(.leading, 4) }
                 }
                 .padding(.vertical, 2)
             }
@@ -160,13 +160,15 @@ private struct DeviceTile: View {
         }
         .buttonStyle(HoverLiftStyle())
         .disabled(!armed || method == nil || busy)
-        .help("\(device.name) · \(device.kind)\(m.isRemembered(device) ? " · sent before" : "") · \(device.methods.map(\.title).joined(separator: ", "))")
+        .help("\(device.name) · \(device.kind)\(m.isRemembered(device) ? " · sent before" : "") · \(device.methods.map(\.title).joined(separator: ", "))\nNot yours? Right-click to hide it.")
         .contextMenu {
             Text(device.kind)
             ForEach(device.methods) { mtd in
                 Button("Send via \(mtd.title)") { m.send(to: device, method: mtd) }.disabled(!armed)
             }
-            if m.isRemembered(device) { Divider(); Button(device.isPhone ? "Forget This Phone" : "Forget This PC") { m.forget(device.memoryKey) } }
+            Divider()
+            Button("Hide This Device") { m.hide(device) }
+            if m.isRemembered(device) { Button(device.isPhone ? "Forget This Phone" : "Forget This PC") { m.forget(device.memoryKey) } }
         }
         .accessibilityLabel("Send to \(device.name), \(device.kind), \(method?.title ?? "unavailable")")
     }
@@ -628,6 +630,14 @@ struct DropPane: View {
                 Picker("Links expire after", selection: $minutes) {
                     Text("5 minutes").tag(5); Text("15 minutes").tag(15); Text("1 hour").tag(60)
                 }.disabled(!enabled || !linkOn)
+            }
+            Section {
+                Toggle("Only show devices I've sent to before", isOn: Binding(get: { m.knownOnly }, set: { m.knownOnly = $0 })).disabled(!enabled)
+                ForEach(m.hidden.sorted { $0.value.localizedCaseInsensitiveCompare($1.value) == .orderedAscending }, id: \.key) { key, name in
+                    LabeledContent(name) { Button("Show Again") { m.unhide(key) }.buttonStyle(.borderless) }
+                }
+            } header: { Text("Other people's devices") } footer: {
+                Text("Right-click a device in the island to hide it. Hidden devices wait here.").font(.caption).foregroundStyle(.secondary)
             }
             Section {
                 if m.remembered.isEmpty { Text("Devices you send to appear here.").foregroundStyle(.secondary) }

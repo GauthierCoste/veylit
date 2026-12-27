@@ -6,7 +6,7 @@ Veylit installs from a DMG download or with Homebrew, on macOS 14 Sonoma or late
 
 - DMG: https://github.com/code-savan/veylit/releases/latest/download/Veylit.dmg
 - Homebrew: `brew install --cask code-savan/tap/veylit`
-- After installing, Veylit updates itself.
+- After installing, Veylit updates itself. Versions 2.2 to 2.5 could not: if you have one of those, download the latest DMG once by hand.
 
 ## First launch: the "Open Anyway" step
 
@@ -18,6 +18,6 @@ Veylit is open source and self-signed rather than registered with Apple's paid d
 
 You only do this once. Installing with Homebrew skips this step.
 
-Apple notarization, which would remove the warning, costs $99 a year. Veylit is raising $300 for three years of notarized releases: https://selar.com/showlove/veylit?currency=USD
+Apple notarization, which would remove the warning, costs $99 a year. Veylit is raising $300 for three years of notarized releases: https://www.tryveylit.com/support
 
 Source: https://www.tryveylit.com/ (hero, support section and FAQ) and https://www.tryveylit.com/llms.txt

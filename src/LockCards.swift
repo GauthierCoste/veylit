@@ -132,7 +132,8 @@ final class LockCards {
     private func setStatus(_ s: String) { if status != s { status = s } }
 }
 
-private final class LockSpace {
+/// A window space above the lock screen. Used by the card and by the charging light.
+final class LockSpace {
     typealias Connection = @convention(c) () -> Int32
     typealias Create = @convention(c) (Int32, Int32, Int32) -> Int32
     typealias Level = @convention(c) (Int32, Int32, Int32) -> Int32
@@ -245,7 +246,7 @@ private struct LockMediaCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: 8) {
                     if media.artwork != nil { AppIconView(icon: media.appIcon, fallback: nil, size: 20) }
-                    Waveform(playing: media.playing, color: .white.opacity(0.9)).frame(width: 18, height: 13)
+                    MediaVisualizer(width: 18, height: 13, color: .white.opacity(0.9))
                 }
             }
             if media.duration > 0 {

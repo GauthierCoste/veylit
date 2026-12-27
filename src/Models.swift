@@ -143,6 +143,23 @@ final class IslandModel {
     var style: IslandStyle = P.style
     /// The smaller size, for people who find the open island a lot.
     var compact = P.compactIsland
+    var hideBrowserPlayback = P.bool("hideBrowserPlayback", false) {
+        didSet {
+            P.set(hideBrowserPlayback, "hideBrowserPlayback")
+            if peek == .track && !showsTrackInIsland { clearPeek() }
+        }
+    }
+    // Independent width control for the resting island, not the expanded card.
+    var restingWidthScale = P.double("restingWidthScale", 1.0)
+    var restingScale: CGFloat { CGFloat(max(0, min(1, restingWidthScale))) }
+    var restingBaseWidth: CGFloat {
+        geometry.hasNotch ? geometry.baseWidth : max(PetStage.shared.kind == nil ? 36 : 96, 36 + 144 * restingScale)   // a pet needs room to turn
+    }
+    func restingWing(for kind: CompactKind) -> CGFloat {
+        let natural = wing(for: kind)
+        return natural == 0 ? 0 : min(natural, max(28, natural * restingScale))
+    }
+    var restingPadding: CGFloat { 4 + 6 * restingScale }
     /// Space either side of what's in the open island.
     var cardInset: CGFloat { compact ? 14 : 20 }
     private var baseWidth: CGFloat { compact ? 432 : 500 }
@@ -186,13 +203,16 @@ final class IslandModel {
 
     var flare: CGFloat { style == .floating ? 0 : 7 }
 
+    private var showsTrackInIsland: Bool { !hideBrowserPlayback || !MediaModel.shared.isBrowser }
+
     /// What the island is actually showing. Notices, devices and new songs
     /// "peek" out of the compact island without being asked.
     var displayMode: IslandMode {
         if mode == .expanded { return .expanded }
         if peek == .privacy { return .peek }
         if Activities.shared.privacy { return .compact }
-        if peek != nil || LiveCenter.shared.visible != nil { return .peek }
+        if let peek, peek != .track || showsTrackInIsland { return .peek }
+        if LiveCenter.shared.visible != nil { return .peek }
         return .compact
     }
 
@@ -205,7 +225,7 @@ final class IslandModel {
         if DropModel.shared.activeTransfer != nil || DropModel.shared.link != nil { return .drop }
         if LiveCenter.shared.activities.first != nil { return .activity }
         if a.hasTimer { return .timer }
-        if MediaModel.shared.active && MediaModel.shared.playing { return .media }
+        if showsTrackInIsland && MediaModel.shared.active && MediaModel.shared.playing { return .media }
         if P.idleMeeting && CalendarModel.shared.minutesAway != nil { return .meeting }
         if modules.contains(.notes) && a.taskPinned && !a.task.isEmpty { return .task }
         if !a.files.isEmpty { return .shelf }
@@ -230,7 +250,7 @@ final class IslandModel {
 
     private func ownWing(for kind: CompactKind) -> CGFloat {
         switch kind {
-        case .idle: return 0
+        case .idle: return PetStage.shared.needsWings ? PetStage.wing : 0
         case .privacy: return geometry.hasNotch ? 30 : 0
         case .media, .shelf, .echo: return 36
         case .meeting: return 52
@@ -268,13 +288,21 @@ final class IslandModel {
     /// From the top of the open island to the bottom of its header.
     var expandedTop: CGFloat { style == .floating ? 44 : max(geometry.barHeight, 36) }
 
+    /// How tall the closed island is when no pet is walking under it.
+    var restHeight: CGFloat { style == .floating ? geometry.barHeight - 6 : geometry.barHeight }
+
+    /// The part that answers the pointer. A walking pet never gets in the way of what's below it.
+    var touchSize: CGSize {
+        let size = targetSize
+        return displayMode == .compact ? CGSize(width: size.width, height: restHeight) : size
+    }
+
     var targetSize: CGSize {
         let g = geometry, f = flare
         switch displayMode {
         case .compact:
-            let w = g.baseWidth + wing(for: compactKind) * 2
-            let h = style == .floating ? g.barHeight - 6 : g.barHeight
-            return CGSize(width: w + f * 2, height: h)
+            let w = restingBaseWidth + restingWing(for: compactKind) * 2
+            return CGSize(width: w + f * 2, height: restHeight + PetStage.shared.floor)
         case .peek:
             let top = style == .floating ? 0 : g.barHeight
             return CGSize(width: (compact ? max(g.baseWidth + 120, 320) : max(g.baseWidth + 160, 372)) + f * 2, height: top + 60)
@@ -333,6 +361,7 @@ final class IslandModel {
     func showPeek(_ kind: PeekKind, seconds: Double = 3.2) {
         guard mode != .expanded, !hovering else { return }
         if kind != .privacy && Activities.shared.privacy { return }
+        if kind == .track && !showsTrackInIsland { return }
         withAnimation(Motion.pick(Motion.grow)) { peek = kind }
         peekWork?.cancel()
         let work = DispatchWorkItem { withAnimation(Motion.pick(Motion.shrink)) { IslandModel.shared.peek = nil } }
@@ -398,6 +427,22 @@ final class MediaModel {
         withAnimation(Motion.pick(Motion.morph)) { active = false; playing = false }
         title = ""; artist = ""; album = ""; bundleID = ""; appName = "Media"; appIcon = nil; artwork = nil
         duration = 0; elapsedBase = 0; rate = 0; trackKey = ""; error = nil
+    }
+
+    // Match the Now Playing source, even when a different app is in front.
+    // Browser variants and their helpers often append a dotted suffix.
+    private static let browserIDs = [
+        "com.apple.safari", "com.apple.safaritechnologypreview", "com.google.chrome",
+        "org.chromium.chromium", "org.mozilla.firefox", "org.mozilla.firefoxdeveloperedition",
+        "org.mozilla.nightly", "com.brave.browser", "com.microsoft.edgemac",
+        "company.thebrowser.browser", "company.thebrowser.dia", "app.zen-browser.zen",
+        "com.vivaldi.vivaldi", "com.operasoftware.opera", "com.operasoftware.operagx",
+        "com.kagi.kagimacos", "com.duckduckgo.macos.browser"
+    ]
+
+    var isBrowser: Bool {
+        let id = bundleID.lowercased()
+        return Self.browserIDs.contains { id == $0 || id.hasPrefix($0 + ".") }
     }
 
     func elapsed(at date: Date = Date()) -> Double {

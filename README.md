@@ -11,7 +11,7 @@ Music, focus, files, your day, and AirDrop-style sending to Windows PCs and Andr
   <a href="https://tryveylit.com"><b>tryveylit.com</b></a> ·
   <a href="https://github.com/code-savan/veylit/releases/latest/download/Veylit.dmg"><b>Download for Mac</b></a> ·
   <a href="#install">Homebrew</a> ·
-  <a href="https://selar.com/showlove/veylit?currency=USD">Support</a> ·
+  <a href="https://www.tryveylit.com/support">Support</a> ·
   <a href="https://github.com/code-savan/veylit/releases/download/v2.2.0/Veylit-Product-Film.mp4">Watch the film in full quality</a>
 </p>
 
@@ -52,11 +52,12 @@ developer programme, so macOS asks you to confirm it once:
 
 > **Help remove this step.** Notarization through Apple costs $99 a year. The goal is **$300**:
 > three years of notarized releases, so Veylit opens for everyone without the warning. $99 already
-> covers the first year. [Support Veylit](https://selar.com/showlove/veylit?currency=USD)
+> covers the first year. [Support Veylit](https://www.tryveylit.com/support)
 
 **Updates are automatic.** Veylit checks GitHub once a day, downloads a new version, verifies it
-against the project's Ed25519 update key and installs it the next time it restarts. You can
-turn this off or check by hand in **Settings › About**.
+against the project's Ed25519 update key and installs it when you're away from your Mac (or when you quit Veylit). You can
+turn this off or check by hand in **Settings › About**. Versions 2.2 to 2.5 had a bug that stopped updates installing, so if you're on one of
+those, download the latest version once by hand.
 
 ## What it does
 
@@ -66,11 +67,11 @@ A new install starts simple: Focus, Clipboard, Shelf and Undo. **Now Playing**, 
 
 | | |
 |---|---|
-| **Now Playing** | Album art with the source app's badge (Spotify, Music, Chrome, VLC…), a live waveform tinted to the artwork, scrubbing, volume, and a Control Center-style output picker. Two-finger swipe to skip. |
+| **Now Playing** | Album art with the source app's badge (Spotify, Music, Chrome, VLC…), a live waveform tinted to the artwork, scrubbing, volume, and a Control Center-style output picker. Two-finger swipe to skip. In Settings → Now Playing, keep the bars still in browsers, hide them everywhere, or hide browser playback in the compact island. |
 | **Today** | Your next meeting, from any calendar on your Mac (Google Calendar too), with a countdown and a one-click **Join** (Zoom, Meet, Teams, Webex), iPhone Live Activities, alarms and the latest alert, all in one place. |
 | **iPhone Live Activities** | Rides, deliveries and scores that macOS shows from your iPhone appear in the island. Shortcuts can push their own with `veylit://activity`. |
 | **AirPods & Bluetooth** | Connect your AirPods and the island shows left, right and case battery rings. Click the battery for every device, with one-click connect. |
-| **Clipboard history** | ⌃⌥V opens everything you copied in the last 24 hours (or 7 or 30 days): rest the pointer on a copy to see it in full, click to copy it again. Videos play, websites show their first screen, files and colours open up. Type to search, ↩ to paste, ⌘P to pin. Each copy remembers the page or file it came from: ⌥↩ pastes it with its source, ⌥⇧↩ pastes a rough reference, ⌘O goes back there. The **Clipboard** tab in the island shows the latest ones: click one to copy it, or Paste to put it in the app you're in. Turn the tab off in Settings › Clipboard & Undo. Drag the window anywhere; click outside to close it. |
+| **Clipboard history** | ⌃⌥V opens everything you copied in the last 24 hours (or 7 or 30 days): rest the pointer on a copy to see it in full, click to copy it again. Videos play, websites show their first screen, files and colours open up. Type to search, ↩ to paste, ⌘P to pin. It can also remember the page or file each copy came from (Settings › Clipboard & Undo): ⌥↩ pastes it with its source, ⌥⇧↩ pastes a rough reference, ⌘O goes back there. The **Clipboard** tab in the island shows the latest ones: click one to copy it, or Paste to put it in the app you're in. Turn the tab off in Settings › Clipboard & Undo. Drag the window anywhere; click outside to close it. |
 | **Undo** | Close an app or move, rename or trash a file by mistake? ⌃⌥Z brings it back, or pick it in the Undo tab. |
 | **Automatic privacy** | Screen sharing, presenting or (optionally) your camera turns Privacy on by itself, so titles, notes and clips stay hidden, then turns it off afterwards. |
 | **Lock Screen** | A glass now-playing card on the lock screen with play/pause and skip, or your focus timer or alarm when nothing's playing. |
@@ -92,6 +93,8 @@ A new install starts simple: Focus, Clipboard, Shelf and Undo. **Now Playing**, 
   of light: green going in, amber coming out, and blue for files left on the Shelf. Turn it off in Settings › Island › Living light.
 - **Hover to open, click to keep it open,** Esc or click away to close. It opens on whatever matters
   right now: the meeting about to start, the ride arriving, the song playing.
+- **Pets.** Pick a cat, dog, wolf, parrot, bunny or penguin in Settings, Island. Each one crosses the notch
+  in its own way, keeps its own habits, and curls up when you're away. Off until you choose one.
 - **Shortcuts:** ⌃⌥Space island · ⌃⌥V clipboard · ⌃⌥Z undo · ⌃⌥N note · ⌃⌥P privacy mode. **Shortcuts and Gestures** in the island's … menu lists them all.
 - **Privacy mode** hides titles, notes and alerts with one shortcut, for screen sharing.
 
@@ -118,6 +121,8 @@ Requires Xcode Command Line Tools (macOS 26 SDK) and CMake.
 
 No Xcode project. The app compiles with `swiftc` directly.
 
+Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 **Signing.** `build.sh` signs with `VEYLIT_SIGN_IDENTITY` (Developer ID) when set, otherwise with
 a self-made "Veylit Self-Signed" certificate if it's in your keychain (a stable identity, so macOS
 keeps Veylit's permissions across updates), otherwise ad hoc. Releases are signed for the
@@ -127,7 +132,7 @@ updater with an Ed25519 key (`scripts/sign_update.swift`); its public half is in
 
 1. Bump `CFBundleShortVersionString` / `CFBundleVersion` in `assets/Info.plist` and add a CHANGELOG entry.
 2. `./scripts/test.sh && ./scripts/build.sh` (makes `Veylit.dmg` and `Veylit.dmg.sig`).
-3. `gh release create vX.Y.Z Veylit.dmg Veylit.dmg.sig --title "…" --notes "…"`. Existing installs pick it up within a day.
+3. `gh release create vX.Y.Z Veylit.dmg Veylit.dmg.sig --title "…" --notes "…"`. Installs on 2.5.1 or later pick it up within a day (2.5 and older download updates but never install them).
 4. In [code-savan/homebrew-tap](https://github.com/code-savan/homebrew-tap), update `version` and `sha256` (`shasum -a 256 Veylit.dmg`) in `Casks/veylit.rb`.
 5. Set the version, news line and features in `site/release.js`, then run `python3 scripts/site-seo.py`. Every page reads that one file.
 
@@ -151,7 +156,9 @@ their frames with `veylit://tourframes` (see `src/TourFrame.swift`), and ffmpeg 
 | `src/Design.swift` | Motion springs, colours, the island shape, buttons, slider, waveform |
 | `src/Models.swift` | Island, media, system and calendar models; island sizing |
 | `src/Island.swift` | The island window, positioning, hover, gestures, full-screen handling |
+| `src/StillSpace.swift` | Keeps the island still while desktops slide past |
 | `src/IslandViews.swift` | Compact, peek and expanded views, header and tabs |
+| `src/Pets.swift`, `PetArt.swift` | The notch pets: how each one behaves, and how it's drawn |
 | `src/Cards.swift` | Now Playing, Today and Shelf cards |
 | `src/Devices.swift` | AirPods and Bluetooth devices, battery rings, Devices card |
 | `src/Clipboard.swift`, `ClipboardBoard.swift` | Clipboard history, its window and keyboard handling |
@@ -166,6 +173,7 @@ their frames with `veylit://tourframes` (see `src/TourFrame.swift`), and ffmpeg 
 | `src/Engines.swift` | Now-playing stream, volume/brightness/battery, calendar |
 | `src/LockCards.swift` | Lock-screen widget |
 | `src/Live.swift` | Alerts, alarms, live activities and notification mirroring |
+| `src/Banners.swift` | Tells real notifications apart from desktop widgets, and announces each one once |
 | `src/Activities.swift` | Focus, note and shelf model; App Intents |
 | `src/DropWire.swift` | Drop: MS-CDP framing, Bond/ValueSet, session crypto, device certificate |
 | `src/DropNearShare.swift` | Drop: network discovery, TCP link, CDP session, Nearby sharing sender |
@@ -178,7 +186,7 @@ their frames with `veylit://tourframes` (see `src/TourFrame.swift`), and ffmpeg 
 | `src/Settings.swift` | Settings window |
 | `src/Modules.swift`, `Preferences.swift` | The parts you switch on or off, and what Reset Settings puts back |
 | `src/App.swift` | App lifecycle, menu-bar item, shortcuts, URL actions |
-| `src/Updater.swift` | Built-in updater: GitHub Releases, Ed25519-verified, swaps the app on restart |
+| `src/Updater.swift` | Built-in updater: GitHub Releases, Ed25519-verified, swaps the app while you're away or on quit |
 | `src/Stats.swift` | Anonymous daily count (TelemetryDeck), with an off switch |
 
 ### Developer snapshots

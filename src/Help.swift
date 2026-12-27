@@ -25,7 +25,7 @@ enum Help {
     /// Only what is switched on, so the card never teaches something that won't work.
     static func gestures(hover: Bool = P.hoverExpand, swipes: Bool = P.gestures, drop: Bool = P.drop, music: Bool = P.music) -> [Gesture] {
         var all: [Gesture] = []
-        if hover { all.append(Gesture(symbol: "cursorarrow", name: "Rest on the notch to open it")) }
+        if hover { all.append(Gesture(symbol: "cursorarrow", name: "Rest the pointer on the notch to open it")) }
         if swipes {
             if music { all.append(Gesture(symbol: "arrow.left.and.right", name: "Swipe sideways to change song")) }
             all.append(Gesture(symbol: "arrow.up.and.down", name: "Swipe up or down to open or close"))

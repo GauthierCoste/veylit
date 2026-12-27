@@ -20,6 +20,9 @@ extension NSWindow {
 }
 
 final class IslandPanel: NSPanel {
+    /// It belongs to no desktop, so it's on all of them. See StillSpace.swift.
+    var still = false
+    var here: Bool { still || isOnActiveSpace }
     var onEscape: (() -> Void)?
     private var yielding = false
     override var canBecomeKey: Bool { !yielding }
@@ -80,7 +83,7 @@ final class IslandController {
     private var monitors: [Any] = []
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     private var pollTimer: Timer?
-    private var expandWork: DispatchWorkItem?
+    private var intent = HoverIntent()
     private var collapseWork: DispatchWorkItem?
     private var inside = false
     private var fullscreen = false
@@ -116,11 +119,13 @@ final class IslandController {
         panel.onEscape = { [weak self] in self?.collapse() }
 
         layout()
-        panel.orderFrontRegardless()
+        if !LockCards.isLocked { panel.orderFrontRegardless(); keepStill() }
         installMonitors()
         installObservers()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { IslandController.shared?.scheduleFullscreenCheck() }
         LivingLight.shared.prepare()
+        // An update can reopen Veylit while the Mac is locked.
+        if LockCards.isLocked { setLocked(true) }
     }
 
     // MARK: geometry
@@ -149,6 +154,7 @@ final class IslandController {
             // visibleFrame excludes the menu bar only when it is showing; fall back to the system thickness.
             g.barHeight = (measured >= 20 && measured <= 44) ? measured : max(22, NSStatusBar.system.thickness)
             centerX = screen.frame.midX
+            if DebugFlags.notch { g.hasNotch = true; g.notchWidth = 185; g.barHeight = 32 }
         }
         if model.geometry != g { model.geometry = g }
         panel.setFrame(NSRect(x: (centerX - canvas.width / 2).rounded(), y: screen.frame.maxY - canvas.height, width: canvas.width, height: canvas.height), display: true)
@@ -156,15 +162,18 @@ final class IslandController {
 
     /// The island's rect in screen coordinates (using its target size, so hit
     /// testing responds immediately rather than waiting for the animation).
-    private var pillRect: CGRect {
-        let size = model.targetSize, top = model.topInset
+    private var pillRect: CGRect { rect(model.touchSize) }
+    private func rect(_ size: CGSize) -> CGRect {
+        let top = model.topInset
         return CGRect(x: centerX - size.width / 2, y: screen.frame.maxY - top - size.height, width: size.width, height: size.height)
     }
 
     // What the living light needs to know.
     var lightScreen: NSScreen { screen }
-    var lightPill: CGRect { pillRect.insetBy(dx: model.flare, dy: 0) }   // the straight sides, without the flared top
+    var lightPill: CGRect { rect(model.targetSize).insetBy(dx: model.flare, dy: 0) }   // the straight sides, without the flared top
     var fullscreenForLight: Bool { fullscreen }
+    /// Nobody can see the island right now.
+    var quietForPet: Bool { locked || hiddenForFullscreen || !panel.here }
     var quietForLight: Bool { fullscreen || locked || CGDisplayIsAsleep(Self.displayID(screen)) != 0 }
 
     // MARK: windows dragged to the notch
@@ -172,7 +181,7 @@ final class IslandController {
     /// The notch at its resting size, up to the top of the screen.
     func overNotch(_ p: CGPoint) -> Bool {
         guard !locked, !fullscreen else { return false }
-        let half = model.geometry.baseWidth / 2 + 24
+        let half = model.restingBaseWidth / 2 + 24
         return abs(p.x - centerX) <= half && p.y >= screen.frame.maxY - model.geometry.barHeight - 4 && p.y <= screen.frame.maxY
     }
 
@@ -187,7 +196,7 @@ final class IslandController {
     }
 
     private func localPillRect() -> CGRect {
-        let size = model.targetSize, top = model.topInset
+        let size = model.touchSize, top = model.topInset
         let x = (canvas.width - size.width) / 2
         let y = host.isFlipped ? top : canvas.height - top - size.height
         // Include the strip above a floating island so the pointer can travel up into it.
@@ -219,9 +228,8 @@ final class IslandController {
             let reveal = nowInside || model.mode == .expanded || (screen.frame.contains(p) && p.y >= screen.frame.maxY - 2)
             setFullscreenHidden(!reveal)
         }
-        guard nowInside != inside else { return }
-        inside = nowInside
-        pointerChanged()
+        if nowInside != inside { inside = nowInside; pointerChanged() }
+        if inside { considerOpening(p) }
     }
 
     private func pointerChanged() {
@@ -230,17 +238,9 @@ final class IslandController {
         if inside {
             collapseWork?.cancel()
             startPolling()
-            if P.hoverExpand && model.mode != .expanded && Date() > suppressHoverUntil {
-                let work = DispatchWorkItem { [weak self] in
-                    guard let self, self.inside else { return }
-                    self.expand(pinned: false)
-                }
-                expandWork?.cancel(); expandWork = work
-                DispatchQueue.main.asyncAfter(deadline: .now() + (model.displayMode == .peek ? 0.05 : 0.1), execute: work)
-            }
+            intent = HoverIntent()
         } else {
             stopPolling()
-            expandWork?.cancel()
             closeSoon()
         }
     }
@@ -255,6 +255,13 @@ final class IslandController {
         }
         collapseWork?.cancel(); collapseWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.32, execute: work)
+    }
+
+    /// Opens for a pointer that has come to rest, not for one on its way to a tab or a menu.
+    private func considerOpening(_ p: CGPoint) {
+        guard P.hoverExpand, model.mode != .expanded, Date() > suppressHoverUntil, NSEvent.pressedMouseButtons == 0 else { return }
+        let pill = pillRect
+        if intent.wants(p, across: pill.minX...pill.maxX, top: screen.frame.maxY, peeking: model.displayMode == .peek, now: ProcessInfo.processInfo.systemUptime) { expand(pinned: false) }
     }
 
     /// While the pointer is over the island our window receives the events, so
@@ -277,7 +284,7 @@ final class IslandController {
 
     func expand(pinned: Bool) {
         guard !locked else { return }
-        expandWork?.cancel(); collapseWork?.cancel()
+        collapseWork?.cancel()
         if model.mode != .expanded {
             // Open on whatever matters right now, unless the person just picked a tab.
             if !model.userChoseTab {
@@ -294,7 +301,7 @@ final class IslandController {
         if pinned { model.pinned = true }
         panel.ignoresMouseEvents = false
         setFullscreenHidden(false)
-        if !panel.isOnActiveSpace { revealOverFullscreen() }
+        if still == nil, !panel.isOnActiveSpace { revealOverFullscreen() }
     }
 
     func open(_ wanted: IslandTab, pinned: Bool = true) {
@@ -319,7 +326,7 @@ final class IslandController {
     }
 
     func collapse() {
-        expandWork?.cancel(); collapseWork?.cancel()
+        collapseWork?.cancel()
         guard model.mode == .expanded else { return }
         let wasKey = panel.isKeyWindow
         withAnimation(Motion.pick(Motion.shrink)) {
@@ -387,6 +394,7 @@ final class IslandController {
         // The display went dark without locking (or before it locks): veil it now, lift it on wake.
         add(ws, NSWorkspace.screensDidSleepNotification) { LivingLight.shared.cover() }
         add(ws, NSWorkspace.screensDidWakeNotification) {
+            LivingLight.lock.screenLit()
             if !LockCards.isLocked { LivingLight.shared.uncover() }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { MainActor.assumeIsolated { LivingLight.shared.failsafe() } }
         }
@@ -396,8 +404,9 @@ final class IslandController {
 
     private func setLocked(_ value: Bool) {
         locked = value
+        if !value { LivingLight.lock.finish() }
         if value { collapse(); panel.orderOut(nil); LivingLight.shared.cover() }
-        else { layout(); LivingLight.shared.uncover(); panel.orderFrontRegardless() }
+        else { layout(); LivingLight.shared.uncover(); panel.orderFrontRegardless(); keepStill() }
         LockCards.shared.reconcile()
     }
 
@@ -425,6 +434,7 @@ final class IslandController {
     /// Reads the on-screen window list (about a millisecond).
     private func checkFullscreen() {
         guard !locked else { return }
+        keepStill()
         guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return }
         let primaryTop = NSScreen.screens.first?.frame.maxY ?? screen.frame.maxY
         let bounds = CGRect(x: screen.frame.minX, y: primaryTop - screen.frame.maxY, width: screen.frame.width, height: screen.frame.height)
@@ -463,6 +473,7 @@ final class IslandController {
     private func setFullscreenHidden(_ hide: Bool) {
         guard hide != hiddenForFullscreen else { return }
         hiddenForFullscreen = hide
+        if still != nil { return fade(to: hide ? 0 : 1) }   // over every desktop, so fading is all it takes
         if !spansFullscreen && !panel.isOnActiveSpace {
             // A full-screen Space the island isn't part of: nothing to hide, and it only comes when asked for.
             if !hide && fullscreen { revealOverFullscreen() }
@@ -486,6 +497,15 @@ final class IslandController {
         }, completionHandler: { MainActor.assumeIsolated { done() } })
     }
 
+    private var still: StillSpace?   // nil: macOS didn't allow it, so the island rides on the desktops as before
+    private var triedStill = false
+    private func keepStill() {
+        if !triedStill, panel.isVisible {
+            triedStill = true
+            if let space = StillSpace(), space.hold(panel) { still = space }
+        }
+        panel.still = still?.hold(panel) ?? false
+    }
     private var spansFullscreen = false
     private static func behavior(_ spans: Bool) -> NSWindow.CollectionBehavior {
         [.canJoinAllSpaces, .stationary, .ignoresCycle, spans ? .fullScreenAuxiliary : .fullScreenNone]
@@ -493,7 +513,7 @@ final class IslandController {
     /// macOS ignores a direct switch between the two. Going by way of a single Space, for a moment, works
     /// without taking the window off screen. Call it while the island can't be seen.
     private func setSpansFullscreen(_ on: Bool) {
-        guard on != spansFullscreen else { return }
+        guard still == nil, on != spansFullscreen else { return }   // changing this would put it back on the desktops
         spansFullscreen = on
         panel.collectionBehavior = on ? [.moveToActiveSpace, .fullScreenAuxiliary] : [.fullScreenNone]
         if on && !locked { panel.orderFrontRegardless() }
@@ -513,7 +533,7 @@ final class IslandController {
 
     // MARK: debug snapshots (developer builds: `defaults write app.veylit.mac debugURLs -bool YES`)
 
-    var debugState: String { "fullscreen=\(fullscreen) hidden=\(hiddenForFullscreen) spans=\(spansFullscreen) here=\(panel.isOnActiveSpace) alpha=\(panel.alphaValue) inside=\(inside) playing=\(MediaModel.shared.playing) elapsed=\(String(format: "%.1f", MediaModel.shared.elapsed()))" }
+    var debugState: String { "still=\(still?.holds(panel) ?? false) fullscreen=\(fullscreen) hidden=\(hiddenForFullscreen) spans=\(spansFullscreen) here=\(panel.isOnActiveSpace) alpha=\(panel.alphaValue) inside=\(inside) playing=\(MediaModel.shared.playing) elapsed=\(String(format: "%.1f", MediaModel.shared.elapsed()))" }
 
     /// The very first open has to load fonts, symbols and controls, which showed as a hitch.
     /// Laying the open island out once, and closing it again before anything reaches the screen, gets that done early.
@@ -546,10 +566,44 @@ final class IslandController {
         return out
     }
 
+    /// A folder of numbered pictures, 30 a second, of the top of the canvas.
+    func film(to folder: String, seconds: Double) {
+        try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        let area = NSRect(x: (canvas.width - 380) / 2, y: host.isFlipped ? 0 : canvas.height - 70, width: 380, height: 70)
+        var n = 0, last = CACurrentMediaTime()
+        let t = Timer(timeInterval: 1.0 / 30, repeats: true) { [host] t in
+            MainActor.assumeIsolated {
+                n += 1
+                let pet = PetStage.shared.canvas, now = CACurrentMediaTime()
+                if Double(n) > seconds * 30 { pet?.wake(); return t.invalidate() }
+                pet?.stop(); pet?.play(min(0.05, now - last)); last = now       // works with the screen off, too
+                guard let rep = host.bitmapImageRepForCachingDisplay(in: area) else { return }
+                host.cacheDisplay(in: area, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder + String(format: "/%04d.png", n)))
+            }
+        }
+        RunLoop.main.add(t, forMode: .common)
+    }
+
     func snapshot(to path: String) {
         host.layoutSubtreeIfNeeded()
         guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
         host.cacheDisplay(in: host.bounds, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+    }
+}
+
+/// Works out whether a pointer over the closed island means to open it.
+struct HoverIntent {
+    private var at: CGPoint?, since = 0.0
+
+    /// The very top edge is a place you throw the pointer to, so it opens fast. Lower down, where tabs and
+    /// menus sit just behind, it has to stop first. The few points of slack at the sides never open it.
+    mutating func wants(_ p: CGPoint, across: ClosedRange<CGFloat>, top: CGFloat, peeking: Bool, now: Double) -> Bool {
+        guard across.contains(p.x) else { at = nil; return false }
+        guard let last = at else { at = p; since = now; return false }
+        let thrown = p.y >= top - 2
+        if hypot(p.x - last.x, p.y - last.y) > (thrown ? 24 : 3) { at = p; since = now; return false }
+        return now - since >= (thrown ? 0.1 : peeking ? 0.12 : 0.26)
     }
 }

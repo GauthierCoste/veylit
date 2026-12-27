@@ -4,21 +4,23 @@
 // Then run `python3 scripts/site-seo.py`. It copies the version and size into the parts
 // search engines read, rebuilds the sitemap, and stops if the app says a different version.
 window.VEYLIT = {
-  version: "2.5",
+  version: "2.6",
   size: "6 MB",
   notes: "https://github.com/code-savan/veylit/releases/latest",
 
   // The line that scrolls across the top. *Stars* make italics.
   // `show` opens that feature in the card.
   news: [
-    { emoji: "📱", text: "New: your notch sends files to *Android*. Scan the code, and they're on the phone", show: "send" },
+    { emoji: "🐈", text: "New in 2.6: a *cat* lives in your notch. Or a dog, a wolf, a parrot, a bunny, a penguin", show: "pets" },
+    { emoji: "🔧", text: "On 2.5 or older? Updates got stuck. *Download once more* and the rest arrive by themselves" },
+    { emoji: "📱", text: "Your notch sends files to *Android*. Scan the code, and they're on the phone", show: "send" },
     { emoji: "🤫", text: "Did you know? Share your screen in Zoom and your notes *hide themselves*", show: "privacy" },
     { emoji: "↩️", text: "Quit the wrong app? Press ⌃⌥Z. *That never happened*", show: "undo" },
     { emoji: "🪟", text: "Windows needs *nothing* installed. The PC asks, you click Save", show: "send" },
-    { emoji: "🔐", text: "New: keep your copies behind *Touch ID*", show: "copies" },
+    { emoji: "🔐", text: "Keep your copies behind *Touch ID*", show: "copies" },
     { emoji: "📋", text: "That thing you copied this morning? ⌃⌥V. *Still there*", show: "copies" },
     { emoji: "🖐️", text: "Did you know? Swipe two fingers on the notch and the song *skips*", show: "music" },
-    { emoji: "🪄", text: "New: drop a window on the notch and it lands on *another desktop*", show: "desktops" },
+    { emoji: "🪄", text: "Drop a window on the notch and it lands on *another desktop*", show: "desktops" },
     { emoji: "🗄️", text: "Hold a file in the notch while you go and find *where it belongs*", show: "shelf" },
     { emoji: "📅", text: "Google Calendar? Add it once, and Join is *one click away*", show: "meeting" },
     { emoji: "💸", text: "Free. All of it. *No, really*" }
@@ -26,7 +28,9 @@ window.VEYLIT = {
 
   // The card behind the version number. Clips are drawn by the app itself (see README, "The website").
   features: [
-    { id: "send", name: "Send", title: "Send to Windows and Android", fresh: true,
+    { id: "pets", name: "Pets", title: "Keep a pet in your notch", fresh: true,
+      text: "A cat, dog, wolf, parrot, bunny or penguin. Each has its own habits, dances when music plays and curls up when you walk away. Pick one in Settings, Island." },
+    { id: "send", name: "Send", title: "Send to Windows and Android",
       text: "Drag files onto the notch, let go on Drop, then pick the PC or scan the code with the phone. It uses what Windows and Android already have, so there's nothing to install there." },
     { id: "music", name: "Music", title: "Whatever is playing", keys: "⌃⌥Space",
       text: "Artwork, a live waveform, skip, scrub and volume. Spotify and your browser can sit side by side." },
@@ -44,7 +48,7 @@ window.VEYLIT = {
       text: "Pick a time and get to work. It ticks down in the notch and the menu bar." },
     { id: "devices", name: "Batteries", title: "Every battery at once",
       text: "AirPods, mouse, keyboard and the Mac itself, in one click." },
-    { id: "desktops", name: "Desktops", title: "Move windows between desktops", fresh: true,
+    { id: "desktops", name: "Desktops", title: "Move windows between desktops",
       text: "Drag a window to the notch and let go on another desktop. It's off until you turn it on." },
     { id: "privacy", name: "Privacy", title: "Hidden when you share", keys: "⌃⌥P",
       text: "Song titles, meetings and notes disappear while you share your screen in Zoom, Teams or Webex. Sharing from a browser? Press the keys yourself." },

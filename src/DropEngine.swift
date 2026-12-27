@@ -489,8 +489,18 @@ final class DropModel {
 
     func isRemembered(_ d: DropDevice) -> Bool { remembered.contains { $0.id == d.memoryKey } }
 
+    // MARK: whose devices are listed
+
+    /// Someone else's PC, kept out of the list so nothing goes there by accident. What it's remembered by, and its name.
+    private(set) var hidden = P.defaults.dictionary(forKey: "dropHidden") as? [String: String] ?? [:] { didSet { P.set(hidden, "dropHidden") } }
+    var knownOnly = P.bool("dropKnownOnly", false) { didSet { P.set(knownOnly, "dropKnownOnly") } }
+    /// The devices to offer.
+    var offered: [DropDevice] { devices.filter { hidden[$0.memoryKey] == nil && (!knownOnly || isRemembered($0)) } }
+    func hide(_ d: DropDevice) { withAnimation(Motion.pick(Motion.morph)) { hidden[d.memoryKey] = d.name } }
+    func unhide(_ key: String) { withAnimation(Motion.pick(Motion.morph)) { hidden[key] = nil } }
+
     /// Remembered devices that aren't around right now.
-    var absentRemembered: [RememberedDevice] { remembered.filter { r in !devices.contains { $0.memoryKey == r.id } }.sorted { $0.lastUsed > $1.lastUsed } }
+    var absentRemembered: [RememberedDevice] { remembered.filter { r in hidden[r.id] == nil && !devices.contains { $0.memoryKey == r.id } }.sorted { $0.lastUsed > $1.lastUsed } }
 
     // MARK: sending
 

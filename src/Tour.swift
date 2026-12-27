@@ -1,4 +1,4 @@
-// The first-run tour: six cards at most. Each one shows its feature moving, and
+// The first-run tour: seven cards at most. Each one shows its feature moving, and
 // has one thing to try for real or one thing to switch on.
 
 import AppKit
@@ -54,7 +54,7 @@ extension Tour {
 }
 
 struct TourStep {
-    enum Extra { case button(String, @MainActor () -> Void), drop, desktops, start, everything }
+    enum Extra { case button(String, @MainActor () -> Void), drop, desktops, start, everything, pet }
     let scene: TourScene, title: String, detail: String, extra: Extra
 
     @MainActor static var all: [TourStep] { [
@@ -74,6 +74,9 @@ struct TourStep {
                  detail: "Two small choices. You can change both in Settings.",
                  extra: .start),
         TourStep(scene: TourScene.opening, title: "And all of this is in there", detail: "", extra: .everything),
+        TourStep(scene: TourScene.opening, title: "One last thing: keep a pet",
+                 detail: "It plays in the notch when nothing's happening, and strolls past while your music plays. Change your mind any time in Settings.",
+                 extra: .pet),
     ].filter { $0.scene.module?.isOn ?? true } }
 }
 
@@ -81,13 +84,18 @@ private struct TourView: View {
     @State var step = 0
     @State var playing: TourScene = TourScene.opening
     @State private var forward = true
+    @State private var pet = P.pet
     var body: some View {
         let steps = TourStep.all, s = steps[min(step, steps.count - 1)], last = step == steps.count - 1
         VStack(spacing: 0) {
             VStack(spacing: 0) {
-                TourStage(scene: last ? playing : s.scene)
+                switch s.extra {
+                case .pet: PetTourStage(chosen: pet)
+                case .everything: TourStage(scene: playing)
+                default: TourStage(scene: s.scene)
+                }
                 Text(s.title).font(.system(size: 22, weight: .bold)).padding(.top, 20)
-                if last { Everything(playing: $playing).padding(.top, 14) }
+                if case .everything = s.extra { Everything(playing: $playing).padding(.top, 14) }
                 else {
                     Text(s.detail).font(.system(size: 13.5)).lineSpacing(2).foregroundStyle(.secondary)
                         .multilineTextAlignment(.center).frame(width: 440).fixedSize(horizontal: false, vertical: true).padding(.top, 7)
@@ -127,6 +135,7 @@ private struct TourView: View {
         case .drop: if P.drop { Button("Show Drop") { IslandController.shared?.open(.drop) }.buttonStyle(.bordered).controlSize(.large) }
         case .desktops: DesktopsChoice()
         case .start: StartChoices()
+        case .pet: PetTourPicker(chosen: $pet)
         case .everything: EmptyView()
         }
     }

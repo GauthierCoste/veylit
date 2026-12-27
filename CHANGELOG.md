@@ -1,5 +1,48 @@
 # Changelog
 
+## 2.6.0
+
+**New**
+- **Pets.** Keep a cat, dog, wolf, parrot, bunny or penguin in your notch. Each one moves in its own way,
+  dances to your music and curls up when you're away. Pick one in the welcome tour or Settings › Island.
+  Off until you choose one. The idea came from @Prabhhx07.
+- **A narrower island.** Set how wide it is when it's closed (Settings › Island). By @odeeshootinghangpulls.
+- **Music bars and browsers.** Keep the bars still in browsers, hide them everywhere, or keep browser
+  playback out of the closed island (Settings › Now Playing). By @tanish35.
+- **A Copies tab**, showing your latest copies in the island, and an option to remember where each copy
+  came from and paste it with its source. Both are off until you turn them on (Settings › Clipboard).
+  By @sumeghp.
+- **Charging light on the lock screen.** It can also light up a dark screen for a moment; that part is off
+  until you turn it on. By @Deepakkar001.
+- **Hide devices that aren't yours** when sending: right-click one in Drop, or show only devices you've
+  sent to before (Settings › Drop).
+
+**Better**
+- The island opens when the pointer rests on it, not when it passes by on the way to a browser tab. You
+  can also have it open only when clicked.
+- The island stays put while you swipe between desktops. By @CMS-20.
+- Connecting a calendar now says what went wrong instead of doing nothing. By @batboy808.
+
+**Fixed**
+- Desktop widgets, such as Weather, were mistaken for notifications and kept popping up. Each real
+  notification now shows once, and you choose which apps can appear.
+
+**For contributors**
+- A contributor guide, and the tests now run on every pull request. By @InnocentVoid.
+
+## 2.5.1
+
+**If you're on 2.5 or older, download this one by hand once.** Those versions can't install updates.
+
+**Fixed**
+- Updates downloaded but never installed. Veylit now updates itself while you're away from your Mac,
+  or when you quit it. It waits if a timer, a file transfer or a note is open.
+- An update that's already downloaded is kept after a restart, and checked again before it installs.
+- If an update can't be installed, the version you have stays in place.
+
+**Changed**
+- Support Veylit now opens tryveylit.com/support. The old payment page was blocked for some people.
+
 ## 2.5.0
 
 **New**

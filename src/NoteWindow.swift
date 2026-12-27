@@ -38,6 +38,7 @@ final class NoteWindow {
     private var hidden = Date()
     let text = NoteTextView.make()
 
+    var isOpen: Bool { panel?.isVisible == true }
     var isKey: Bool { panel?.isVisible == true && panel?.isKeyWindow == true }
 
     /// Fading out. A press during that time brings the note straight back.

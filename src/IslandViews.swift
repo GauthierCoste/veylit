@@ -30,7 +30,15 @@ struct IslandView: View {
 
         ZStack(alignment: .top) {
             switch mode {
-            case .compact: CompactContent().transition(.materialize)
+            case .compact:
+                ZStack(alignment: .top) {
+                    CompactContent()
+                    if PetStage.shared.onStage {
+                        PetIsland(kind: PetStage.shared.kind).padding(.horizontal, model.flare)
+                            .frame(width: size.width, height: size.height).allowsHitTesting(false).transition(.opacity)
+                    }
+                }
+                .transition(.materialize)
             case .peek: PeekContent().transition(.materialize)
             case .expanded: ExpandedContent().transition(.materialize)
             }
@@ -99,19 +107,19 @@ struct CompactContent: View {
     var body: some View {
         let model = IslandModel.shared
         let kind = model.compactKind
-        let wing = model.wing(for: kind)
+        let wing = model.restingWing(for: kind)
         HStack(spacing: 0) {
             HStack(spacing: 0) {
                 if model.showsShelf(for: kind) { ShelfIcons().transition(pop) } else { leading(kind) }
                 Spacer(minLength: 0)
             }
-                .padding(.leading, 10).frame(width: wing)
-            center(kind).frame(width: model.geometry.baseWidth)
+                .padding(.leading, model.restingPadding).frame(width: wing, alignment: .leading).clipped()
+            center(kind).frame(width: model.restingBaseWidth).clipped()
             HStack(spacing: 0) { Spacer(minLength: 0); trailing(kind) }
-                .padding(.trailing, 10).frame(width: wing)
+                .padding(.trailing, model.restingPadding).frame(width: wing).clipped()
         }
         .padding(.horizontal, model.flare)
-        .frame(height: model.targetSize.height)
+        .frame(height: model.restHeight)
         .foregroundStyle(Ink.primary)
         .background {
             if kind == .hud, model.hud == .battery, model.hudCharging, P.livingLightPower {
@@ -173,7 +181,7 @@ struct CompactContent: View {
         let model = IslandModel.shared
         switch kind {
         case .media:
-            Waveform(playing: MediaModel.shared.playing, color: MediaModel.shared.accent).frame(width: 16, height: 12).transition(pop)
+            MediaVisualizer(width: 16, height: 12).transition(pop)
         case .hud:
             if model.hud == .battery {
                 Text("\(Int((model.hudValue * 100).rounded()))%").font(.system(size: 12, weight: .semibold, design: .rounded)).monospacedDigit()
@@ -318,7 +326,7 @@ private struct TrackPeekRow: View {
                 Text(media.displayArtist).font(.system(size: 12)).foregroundStyle(Ink.secondary).lineLimit(1)
             }
             Spacer(minLength: 8)
-            Waveform(playing: media.playing, color: media.accent).frame(width: 20, height: 16)
+            MediaVisualizer(width: 20, height: 16)
         }
     }
 }

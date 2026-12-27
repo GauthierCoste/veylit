@@ -205,6 +205,8 @@ private struct IslandPane: View {
     @AppStorage("gestures") private var gestures = true
     @AppStorage("livingLight") private var light = true
     @AppStorage("livingLightPower") private var lightPower = true
+    @AppStorage("livingLightLocked") private var lightLocked = true
+    @AppStorage("livingLightDark") private var lightDark = false
     @AppStorage("livingLightWake") private var lightWake = true
     @AppStorage("livingLightMoments") private var lightMoments = true
     @AppStorage("livingLightCopies") private var lightCopies = true
@@ -216,6 +218,7 @@ private struct IslandPane: View {
     @AppStorage("wakeStyle") private var wakeStyle = WakeStyle.silk.rawValue
     @State private var style = P.style
     @AppStorage("compactIsland") private var compact = false
+    @AppStorage("restingWidthScale") private var restingWidthScale = 1.0
     var body: some View {
         Form {
             Section("Style") {
@@ -237,8 +240,28 @@ private struct IslandPane: View {
                         IslandController.shared?.open(IslandModel.shared.tab, pinned: false)
                     }
             }
+            Section("When it's closed") {
+                LabeledContent("Width") {
+                    HStack {
+                        Slider(value: $restingWidthScale, in: 0...1, step: 0.05)
+                            .frame(width: 160)
+                        Text("\(Int(restingWidthScale * 100))%").monospacedDigit()
+                    }
+                }
+                .onChange(of: restingWidthScale) { _, value in
+                    withAnimation(Motion.pick(Motion.morph)) {
+                        IslandModel.shared.restingWidthScale = value
+                    }
+                }
+                Text("Narrower settings may cut short what it shows beside the notch. The notch itself can't get smaller, and the open island stays the same.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            PetSection()
             Section("Behaviour") {
-                Toggle("Open when the pointer rests on it", isOn: $hover)
+                Picker("Open it by", selection: $hover) {
+                    Text("Resting the pointer on it").tag(true)
+                    Text("Clicking it").tag(false)
+                }
                 Toggle("Peek when a new song starts", isOn: $peek).disabled(!P.music)
                 Toggle("Two-finger swipes (skip songs, open, close)", isOn: $gestures)
                 Toggle("Show the next meeting when it's within half an hour", isOn: $meeting).disabled(!P.today)
@@ -262,6 +285,10 @@ private struct IslandPane: View {
                     .onChange(of: light) { _, on in if on { LivingLight.shared.prepare() } else { LivingLight.shared.finish() } }
                 if light {
                     Toggle("Plugging in and unplugging", isOn: $lightPower)
+                    if lightPower {
+                        Toggle("Charging on the lock screen", isOn: $lightLocked)
+                        if lightLocked { Toggle("Light up a dark screen to show it, then turn it off again", isOn: $lightDark) }
+                    }
                     Toggle("Waking and unlocking", isOn: $lightWake)
                     if lightWake {
                         Picker("Wake animation", selection: $wakeStyle) {
@@ -342,10 +369,13 @@ private struct StyleOption: View {
 
 private struct MediaPane: View {
     @AppStorage("mediaTab") private var enabled = Module.onByDefault
+    @AppStorage("showMediaVisualizer") private var showVisualizer = true
+    @AppStorage("stillBrowserVisualizer") private var stillInBrowsers = false
     @AppStorage("hudVolume") private var volume = true
     @AppStorage("hudBrightness") private var brightness = true
     @AppStorage("hudBattery") private var battery = true
     var body: some View {
+        @Bindable var island = IslandModel.shared
         Form {
             Section { PaneHeader(pane: .media, detail: "Works with Music, Spotify, Podcasts, browsers and most players. The island shows which app is playing.") }
             Section {
@@ -353,6 +383,20 @@ private struct MediaPane: View {
             } footer: {
                 Text("The volume slider and sound output are in this tab too.").font(.caption).foregroundStyle(.secondary)
             }
+            Section("Audio visualizer") {
+                Toggle("Show audio visualizer", isOn: $showVisualizer)
+                Toggle("Keep bars still in browsers", isOn: $stillInBrowsers)
+                    .disabled(!showVisualizer)
+                Text("The browser setting includes YouTube and music sites. Hiding the bars keeps artwork and playback controls visible.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            .disabled(!enabled)
+            Section("Browser playback") {
+                Toggle("Hide browser playback in the compact island", isOn: $island.hideBrowserPlayback)
+                Text("Hides the browser icon, artwork, and automatic track previews. Open the island to see playback controls.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            .disabled(!enabled)
             Section("Show in the island") {
                 Toggle("Volume", isOn: $volume)
                 Toggle("Display brightness", isOn: $brightness)
@@ -389,7 +433,7 @@ private struct TodayPane: View {
             }
             Section("Up Next") {
                 Toggle("Show my next meeting", isOn: $calendar).onChange(of: calendar) { _, _ in CalendarEngine.shared.refresh() }
-                LabeledContent("Calendar") { Text(cal.status).foregroundStyle(.secondary).lineLimit(2) }
+                LabeledContent("Calendar") { Text(cal.status).foregroundStyle(.secondary).lineLimit(3) }
                 if !cal.connected {
                     Button(cal.denied ? "Open Privacy Settings…" : "Connect Calendar…") {
                         if cal.denied, let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") { NSWorkspace.shared.open(url) }
@@ -400,7 +444,7 @@ private struct TodayPane: View {
                     Button("Add Account…") { CalendarEngine.addAccount() }
                 } label: {
                     Text("Use Google Calendar")
-                    Text("Choose Google, sign in, and leave Calendars on. Your meetings show up here by themselves.").font(.caption).foregroundStyle(.secondary)
+                    Text("If the account is already added with Calendars on, use Connect Calendar. Otherwise choose Google, sign in, and leave Calendars on.").font(.caption).foregroundStyle(.secondary)
                 }
             }
             .disabled(!enabled)
@@ -417,7 +461,16 @@ private struct TodayPane: View {
                 LabeledContent("macOS notifications") { Text(live.permission).foregroundStyle(.secondary).lineLimit(2) }
                 Button("Turn On Notifications…") { live.enableNotifications() }
                 Toggle("Show other apps' banners in the island", isOn: $mirror)
-                if mirror { Text(live.bridgeStatus).font(.caption).foregroundStyle(.secondary) }
+                if mirror {
+                    Text(live.bridgeStatus).font(.caption).foregroundStyle(.secondary)
+                    if !live.bannerApps.isEmpty {
+                        DisclosureGroup("Choose which apps") {
+                            ForEach(live.bannerApps, id: \.self) { app in
+                                Toggle(app, isOn: Binding(get: { !live.mutedApps.contains(app) }, set: { live.mute(app, !$0) }))
+                            }
+                        }
+                    }
+                }
                 Toggle("Allow Shortcuts to post alerts and activities", isOn: $local)
                 if local {
                     Text("veylit://notify?title=…&body=…   ·   veylit://activity?id=…&title=…&detail=…&progress=0.5").font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
@@ -466,7 +519,7 @@ private struct ClipboardPane: View {
     @AppStorage("clipboardHistory") private var enabled = true
     @AppStorage("clipWords") private var words = true
     @AppStorage("clipLinkPreviews") private var previews = true
-    @AppStorage("clipSources") private var sources = true
+    @AppStorage("clipSources") private var sources = false
     @AppStorage("clipsTab") private var tab = P.clipsTabByDefault
     @AppStorage("undoHistory") private var undo = true
     @AppStorage("historyHours") private var hours = 24.0
@@ -486,7 +539,7 @@ private struct ClipboardPane: View {
                 Button("Open Clipboard History (⌃⌥V)") { ClipboardController.shared.show() }
                 AccessibilityRow(reason: "Lets Veylit paste for you, and see page titles and file names for copies. Without it, clips are copied and you press ⌘V.")
             } header: { Text("Copies") } footer: {
-                Text("When you select a copied link, Veylit visits it to show the page or play a few quiet seconds of the video. It never signs in, keeps no cookies, and waits for your click on links that look private.")
+                Text("When you select a copied link, Veylit visits it to show the page or play a few quiet seconds of the video. It never signs in, keeps no cookies, and waits for your click on links that look private. Where a copy came from is kept with the copy, only on this Mac. Private browser windows are left out when Veylit can tell.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section {
@@ -635,7 +688,7 @@ private struct AboutPane: View {
             HStack(spacing: 10) {
                 Link("Source on GitHub", destination: URL(string: "https://github.com/code-savan/veylit")!)
                 Text("·").foregroundStyle(.tertiary)
-                Link("Support Veylit", destination: URL(string: "https://selar.com/showlove/veylit?currency=USD")!)
+                Link("Support Veylit", destination: URL(string: "https://www.tryveylit.com/support")!)
                 Text("·").foregroundStyle(.tertiary)
                 Link("Media engine (BSD-3)", destination: URL(string: "https://github.com/ungive/mediaremote-adapter")!)
                 Text("·").foregroundStyle(.tertiary)

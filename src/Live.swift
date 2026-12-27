@@ -51,6 +51,13 @@ final class LiveCenter: NSObject, UNUserNotificationCenterDelegate {
     var alarmPending: Bool { alarmRinging || alarmDate != nil }
     var permission = "Notifications are off until you turn them on."
     var bridgeStatus = "Mirrors visible banners only. Needs Accessibility permission."
+    /// Apps whose banners have come by, and the ones to keep quiet about.
+    var bannerApps = P.defaults.stringArray(forKey: "bannerApps") ?? []
+    var mutedApps = Set(P.defaults.stringArray(forKey: "mutedBannerApps") ?? [])
+    func mute(_ app: String, _ on: Bool) {
+        if on { mutedApps.insert(app) } else { mutedApps.remove(app) }
+        P.set(mutedApps.sorted(), "mutedBannerApps")
+    }
     /// Ongoing activities: iPhone Live Activities macOS shows in the menu bar,
     /// and ones pushed by Shortcuts automations (veylit://activity).
     var activities: [LiveActivity] = []
@@ -62,7 +69,7 @@ final class LiveCenter: NSObject, UNUserNotificationCenterDelegate {
     @ObservationIgnored private var bannerTimer: Timer?
     @ObservationIgnored private let bannerQueue = DispatchQueue(label: "veylit.banners", qos: .utility)
     @ObservationIgnored private var bannerBusy = false
-    @ObservationIgnored private var bannerFingerprints: [String: Date] = [:]
+    @ObservationIgnored private var bannerMemory = BannerMemory()
     @ObservationIgnored private var lastExternalNotice = Date.distantPast
     @ObservationIgnored private var lastPermissionRefresh = Date.distantPast
 
@@ -243,33 +250,20 @@ final class LiveCenter: NSObject, UNUserNotificationCenterDelegate {
         bannerQueue.async {
             let application = AXUIElementCreateApplication(pid)
             AXUIElementSetMessagingTimeout(application, 0.15)
-            func value(_ e: AXUIElement, _ key: String) -> CFTypeRef? { var v: CFTypeRef?; return AXUIElementCopyAttributeValue(e, key as CFString, &v) == .success ? v : nil }
-            let windows = value(application, kAXWindowsAttribute) as? [AXUIElement] ?? []
-            var items: [[String]] = []
-            for window in windows.prefix(4) {
-                var size = CGSize.zero
-                if let raw = value(window, kAXSizeAttribute), CFGetTypeID(raw) == AXValueGetTypeID() { AXValueGetValue(raw as! AXValue, .cgSize, &size) }
-                guard size.width > 0, size.width < 600, size.height > 0, size.height < 300 else { continue }
-                var strings: [String] = []; var visited = 0
-                func walk(_ e: AXUIElement, _ depth: Int) {
-                    guard depth < 9, visited < 80 else { return }; visited += 1
-                    if (value(e, kAXRoleAttribute) as? String) == kAXStaticTextRole, let s = value(e, kAXValueAttribute) as? String, !s.isEmpty, !strings.contains(s) { strings.append(String(s.prefix(240))) }
-                    for child in (value(e, kAXChildrenAttribute) as? [AXUIElement] ?? []).prefix(20) { walk(child, depth + 1) }
-                }
-                walk(window, 0)
-                if !strings.isEmpty { items.append(strings) }
-            }
+            let windows = AXNode(application).kids(kAXWindowsAttribute)
+            let items = windows.prefix(8).flatMap { Banner.all(in: $0) }
             let found = items
             Task { @MainActor in
                 let live = LiveCenter.shared
                 live.bannerBusy = false
                 guard P.bool("mirrorBanners", false), !Activities.shared.privacy, !LockCards.isLocked else { return }
-                live.bannerFingerprints = live.bannerFingerprints.filter { Date().timeIntervalSince($0.value) < 120 }
-                for strings in found where !strings.contains(where: { $0.localizedCaseInsensitiveContains("Veylit") }) {
-                    let fingerprint = strings.joined(separator: "|")
-                    guard live.bannerFingerprints[fingerprint] == nil else { continue }
-                    live.bannerFingerprints[fingerprint] = Date()
-                    live.post(title: strings.first ?? "Notification", detail: strings.dropFirst().joined(separator: " · "), kind: "notification", notify: false)
+                for b in live.bannerMemory.fresh(found) where b.app != "Veylit" {
+                    if !b.app.isEmpty, !live.bannerApps.contains(b.app) {
+                        live.bannerApps = (live.bannerApps + [b.app]).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+                        P.set(live.bannerApps, "bannerApps")
+                    }
+                    guard !live.mutedApps.contains(b.app) else { continue }
+                    live.post(title: b.lines.first ?? b.app, detail: b.lines.dropFirst().joined(separator: " · "), kind: "notification", notify: false)
                 }
             }
         }

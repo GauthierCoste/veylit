@@ -5,10 +5,11 @@ import SwiftUI
 
 enum Preferences {
     static let reset = Module.allCases.map(\.key) + [
-        "clipsTab", "preferredDisplay", "alwaysVisible", "haptics", "islandStyle", "compactIsland",
+        "clipsTab", "preferredDisplay", "alwaysVisible", "haptics", "islandStyle", "compactIsland", "restingWidthScale", "pet", "petWalks",
         "hoverExpand", "trackPeek", "gestures", "idleMeeting", "tips", "idleClock",
         "spacesTab", "spacesDrag", "spacesPictures",
-        "livingLight", "livingLightPower", "livingLightWake", "livingLightMoments", "livingLightCopies", "wakeStyle",
+        "livingLight", "livingLightPower", "livingLightWake", "livingLightMoments", "livingLightCopies", "livingLightLocked", "livingLightDark", "wakeStyle",
+        "showMediaVisualizer", "stillBrowserVisualizer", "hideBrowserPlayback",
         "hudVolume", "hudBrightness", "hudBattery", "showCalendar", "iphoneActivities", "bluetoothCards",
         "notesStart", "dropAutoDiscover", "dropPreference", "dropNotify", "dropLinkMinutes", "dropGuideWindows",
     ]
@@ -17,7 +18,7 @@ enum Preferences {
     static let kept = [
         "clipboardHistory", "clipWords", "clipLinkPreviews", "clipSources", "undoHistory", "historyHours", "clearShelf",
         "autoPrivacyShare", "autoPrivacyMirror", "autoPrivacyCamera", "lockCards", "lockTitles",
-        "mirrorBanners", "allowLocalAlerts", "dropLink", "dropBluetoothPush", "dropKeepHistory", "dropSendAhead",
+        "mirrorBanners", "allowLocalAlerts", "dropLink", "dropBluetoothPush", "dropKeepHistory", "dropSendAhead", "dropKnownOnly",
         "updateAutoCheck", "updateAutoDownload", "shareAnonymousStats",
     ]
 
@@ -30,7 +31,10 @@ enum Preferences {
         let island = IslandModel.shared
         island.clipsChanged()
         island.setStyle(P.style)
-        withAnimation(Motion.pick(Motion.morph)) { island.compact = P.compactIsland }
+        withAnimation(Motion.pick(Motion.morph)) {
+            island.compact = P.compactIsland; island.restingWidthScale = 1; island.hideBrowserPlayback = false
+            PetStage.shared.choose(nil); PetStage.shared.setWalks(true)
+        }
         FocusTasks.shared.minutes = FocusTasks.usualMinutes
         WindowDrag.shared.sync()
         if !hadLight { LivingLight.shared.prepare() }
