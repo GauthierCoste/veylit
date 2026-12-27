@@ -80,7 +80,13 @@ struct IslandView: View {
         if IslandModel.shared.dropTargeted {
             shape.stroke(Color.white.opacity(0.55), lineWidth: 1.5)
         } else if style == .notch {
-            shape.stroke(Color.white.opacity(mode == .compact ? 0 : 0.07), lineWidth: 0.5)
+            if mode == .expanded {
+                // Shows the edge over a dark app, and fades out at the top so it never outlines the notch.
+                let model = IslandModel.shared
+                shape.stroke(LinearGradient(colors: [.clear, .white.opacity(0.18)], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: model.expandedTop / model.targetSize.height)), lineWidth: 0.5)
+            } else {
+                shape.stroke(Color.white.opacity(mode == .compact ? 0 : 0.07), lineWidth: 0.5)
+            }
         } else if !(style == .glass && mode == .compact) {
             shape.stroke(LinearGradient(colors: [Color.white.opacity(style == .glass ? 0.04 : 0.28), Color.white.opacity(0.1), Color.white.opacity(0.03)], startPoint: .top, endPoint: .bottom), lineWidth: 0.8)
         }
@@ -382,16 +388,8 @@ struct ActivityRow: View {
 struct ExpandedContent: View {
     var body: some View {
         let model = IslandModel.shared
-        let g = model.geometry
         VStack(spacing: 0) {
-            if model.style == .floating {
-                IslandHeader().frame(height: 44).zIndex(1)
-            } else if model.headerInBar {
-                IslandHeader().frame(height: max(g.barHeight, 36)).zIndex(1)
-            } else {
-                Color.clear.frame(height: g.barHeight)
-                IslandHeader().frame(height: 36).zIndex(1)
-            }
+            IslandHeader().frame(height: model.expandedTop)
             ZStack {
                 if model.dropTargeted && P.drop {
                     DragTargets().transition(.materialize)
@@ -437,8 +435,6 @@ struct IslandHeader: View {
     var body: some View {
         let model = IslandModel.shared
         HStack(spacing: 2) {
-            TabBar().layoutPriority(1)
-            Spacer(minLength: 4)
             StatusButton(selected: model.tab == .devices)
             if model.modules.contains(.notes) {
                 Button { NoteWindow.shared.show() } label: {
@@ -452,7 +448,19 @@ struct IslandHeader: View {
                     .rotationEffect(.degrees(model.pinned ? 0 : 40))
                     .foregroundStyle(model.pinned ? Ink.primary : Ink.secondary)
             }
+/// Tabs on the left, tools on the right, and the notch between them when there is one.
             .buttonStyle(IconButtonStyle(size: 28))
+    var body: some View {
+        let side = IslandModel.shared.headerSide
+        HStack(spacing: 0) {
+            TabBar().frame(width: side, alignment: .leading)
+            Spacer(minLength: IslandModel.headerGap)
+            HeaderTools().frame(width: side, alignment: .trailing)
+        }
+    }
+}
+
+private struct HeaderTools: View {
             .help(model.pinned ? "Unpin" : "Keep open")
             Menu {
                 Button("Shortcuts and Gestures") { IslandController.shared?.open(.help) }
@@ -468,14 +476,15 @@ struct IslandHeader: View {
     }
 }
 
-/// A segmented tab bar. The selected tab grows to show its name.
+/// A segmented tab bar. One tab at a time says its name: the one under the pointer, or else the open one.
 private struct TabBar: View {
     @Namespace private var ns
     var body: some View {
         let model = IslandModel.shared
         HStack(spacing: 2) {
             ForEach(IslandTab.bar) { tab in
-                TabPill(tab: tab, selected: model.tab == tab, namespace: ns)
+                TabPill(tab: tab, selected: model.tab == tab, hover: hovered == tab, named: (hovered ?? model.tab) == tab, namespace: ns)
+                    .onHover { if $0 { hovered = tab } }
             }
         }
         .padding(2)
@@ -487,11 +496,10 @@ private struct TabPill: View {
     let tab: IslandTab
     let selected: Bool
     let namespace: Namespace.ID
-    @State private var hover = false
-    /// The open tab says its name, except in the compact size, where there isn't room.
-    private var named: Bool { selected && !IslandModel.shared.compact }
+    @State private var hovered: IslandTab?
     var body: some View {
-        Button { IslandModel.shared.select(tab) } label: {
+        let model = IslandModel.shared
+        Button { model.select(tab) } label: {
             HStack(spacing: 5) {
                 Image(systemName: tab.symbol).symbolRenderingMode(tab == .focus ? .monochrome : .hierarchical).font(.system(size: 15, weight: .medium))
                 if named {
@@ -499,28 +507,20 @@ private struct TabPill: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.8, anchor: .leading)))
                 }
             }
+        .onHover { if !$0 { hovered = nil } }
+        .animation(Motion.pick(Motion.snappy), value: hovered)
             .foregroundStyle(selected || hover ? Ink.primary : Ink.secondary)
-            .padding(.horizontal, named ? 10 : 0)
-            .frame(minWidth: IslandModel.shared.tabWidth, minHeight: 28)
+            .frame(width: model.tabWidth + (named ? model.nameWidth : 0), height: 28)
             .background {
                 if selected { Capsule().fill(Ink.selected).matchedGeometryEffect(id: "tab", in: namespace) }
                 else if hover { Capsule().fill(Ink.fill) }
+    let hover: Bool
+    let named: Bool
             }
             .overlay(alignment: .topTrailing) { if badge { Circle().fill(badgeColor).frame(width: 5, height: 5).offset(x: -1, y: 2) } }
             .contentShape(Capsule())
         }
         .buttonStyle(PressScaleStyle())
-        .overlay(alignment: .bottom) {
-            // The name appears straight away, so nobody has to guess what an icon means.
-            if hover, !named {
-                Text(tab.title).font(.system(size: 11, weight: .semibold)).fixedSize().foregroundStyle(.black)
-                    .padding(.horizontal, 8).frame(height: 19).background(Capsule().fill(.white.opacity(0.94)))
-                    .offset(y: 23).allowsHitTesting(false).transition(.opacity.combined(with: .offset(y: -3)))
-            }
-        }
-        .zIndex(hover ? 1 : 0)
-        .onHover { hover = $0 }
-        .animation(.easeOut(duration: 0.14), value: hover)
         .accessibilityLabel(tab.title)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }

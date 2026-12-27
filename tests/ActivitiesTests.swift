@@ -230,7 +230,41 @@ func runTests() {
             check(need <= IslandController.canvas.height, "\(style) at \(bar) needs \(need)")
         } } }
     }
-    model.reset(); island.mode = .compact; (island.style, island.geometry) = before
+    model.reset()
+
+    // The header sits either side of the notch, whatever is switched on
+    let optional = Module.allCases.map(\.key) + ["spacesTab", "clipsTab"]
+    let modulesBefore = island.modules, clipsBefore = island.clips
+    var most = 0
+    for mask in 0..<(1 << optional.count) {
+        for (i, key) in optional.enumerated() { P.set(mask & (1 << i) != 0, key) }
+        island.modules = Module.enabled; island.clips = P.clipsTab
+        most = max(most, IslandTab.bar.count)
+        for compact in [false, true] { for notch in stride(from: 180.0, through: 230, by: 10) {
+            island.compact = compact; island.style = .notch
+            island.geometry = IslandGeometry(hasNotch: true, notchWidth: notch, barHeight: 38)
+            let free = (island.expandedWidth - notch) / 2 - island.cardInset
+            check(island.tabsWidth(island.tabWidth) + 8 <= free && island.toolsWidth + 8 <= free, "\(IslandTab.bar.count) tabs run into a \(notch) pt notch")
+            check(island.targetSize.width + 52 <= IslandController.canvas.width, "\(IslandTab.bar.count) tabs and the shadow don't fit in the window")
+            let width = island.expandedWidth
+            for tab in IslandTab.bar { island.tab = tab; check(island.expandedWidth == width, "\(tab) changes the width") }
+        } }
+    }
+    check(most == 8, "every tab was tried")
+    for key in optional { P.set(nil, key) }
+    island.modules = Module.enabled; island.clips = P.clipsTab; island.tab = .focus; island.compact = false
+    island.geometry = IslandGeometry(hasNotch: true, notchWidth: 220, barHeight: 38)
+    check(island.expandedTop == 38 && (650...700).contains(island.expandedWidth), "the header is level with the notch, and four tabs keep it small: \(island.expandedWidth)")
+    island.geometry.barHeight = 32
+    check(island.expandedTop == 36, "a shallow notch still leaves room for the tabs")
+    island.style = .floating
+    check(island.expandedTop == 44 && island.expandedWidth == 500, "floating keeps its header in one row")
+    island.style = .notch; island.geometry = IslandGeometry(hasNotch: false, notchWidth: 0, barHeight: 24)
+    check(island.expandedTop == 36 && island.expandedWidth == 500, "so does a screen without a notch")
+    island.compact = true
+    check(island.expandedWidth == 432, "and the smaller size")
+    island.compact = false; island.modules = modulesBefore; island.clips = clipsBefore
+    island.mode = .compact; (island.style, island.geometry) = before
 
     print("PASS: focus timer, note, audio, alarms, alerts, island sizing, styles, live activities, clipboard, devices, meeting links")
 }

@@ -74,7 +74,7 @@ final class IslandController {
     private let host: IslandHostingView<IslandRoot>
     private let model = IslandModel.shared
     private var screen: NSScreen
-    static let canvas = CGSize(width: 760, height: 440)
+    static let canvas = CGSize(width: 1040, height: 440)
     private var canvas: CGSize { Self.canvas }
     private var centerX: CGFloat = 0
     private var monitors: [Any] = []

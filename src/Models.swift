@@ -147,22 +147,28 @@ final class IslandModel {
     var cardInset: CGFloat { compact ? 14 : 20 }
     private var baseWidth: CGFloat { compact ? 432 : 500 }
     /// The island only grows when its tabs don't fit at their smallest.
-    var expandedWidth: CGFloat { max(baseWidth, headerWidth(tab: Self.tabWidths.lowerBound) + cardInset * 2) }
+    var expandedWidth: CGFloat {
+        if let side = headerSide { return geometry.notchWidth + (side + Self.headerGap + cardInset) * 2 }
+        return max(baseWidth, tabsWidth(Self.tabWidths.lowerBound) + Self.headerGap + toolsWidth + cardInset * 2)
+    }
     var tabWidth: CGFloat {
-        let room = expandedWidth - cardInset * 2 - headerWidth(tab: 0)
-        return min(Self.tabWidths.upperBound, max(Self.tabWidths.lowerBound, (room / CGFloat(IslandTab.bar.count)).rounded(.down)))
+        let room = headerSide ?? expandedWidth - cardInset * 2 - Self.headerGap - toolsWidth
+        return min(Self.tabWidths.upperBound, max(Self.tabWidths.lowerBound, ((room - tabsWidth(0)) / CGFloat(IslandTab.bar.count)).rounded(.down)))
     }
     static let tabWidths: ClosedRange<CGFloat> = 28...36
+    static let headerGap: CGFloat = 8
     static let tabFont = NSFont.systemFont(ofSize: 13, weight: .semibold)
 
-    /// Counts the longest name, so the island keeps its width from one tab to the next.
-    private func headerWidth(tab: CGFloat) -> CGFloat {
-        let tabs = IslandTab.bar, gap: CGFloat = 2
-        let name = compact ? 0 : tabs.map { ($0.title as NSString).size(withAttributes: [.font: Self.tabFont]).width }.max() ?? 0
-        let bar = CGFloat(tabs.count) * (tab + gap) + (compact ? 0 : ceil(name) + 14)
-        let battery: CGFloat = 84, buttons: CGFloat = modules.contains(.notes) ? 3 : 2
-        return bar + 6 + battery + buttons * 32
+    /// Room for the header on each side of the notch. Both sides match, because the island is centred on it.
+    var headerSide: CGFloat? {
+        guard geometry.hasNotch, style != .floating else { return nil }
+        return max(tabsWidth(Self.tabWidths.lowerBound), toolsWidth)
     }
+    func tabsWidth(_ tab: CGFloat) -> CGFloat { CGFloat(IslandTab.bar.count) * (tab + 2) + 2 + nameWidth }
+    /// The same for every name, so a tab stays under the pointer when it opens to show its own.
+    var nameWidth: CGFloat { ceil(IslandTab.bar.map { ($0.title as NSString).size(withAttributes: [.font: Self.tabFont]).width }.max() ?? 0) + 16 }
+    /// The battery, then the buttons after it.
+    var toolsWidth: CGFloat { 84 + (modules.contains(.notes) ? 3 : 2) * 32 }
     var hud: HUDKind?
     var hudValue: Double = 0
     var hudCharging = false
@@ -243,10 +249,8 @@ final class IslandModel {
         return displayMode == .compact ? 3 : geometry.barHeight + 6
     }
 
-    var headerInBar: Bool { !geometry.hasNotch && style != .floating }
-
     /// From the top of the open island to the bottom of its header.
-    var expandedTop: CGFloat { style == .floating ? 44 : (headerInBar ? max(geometry.barHeight, 36) : geometry.barHeight + 36) }
+    var expandedTop: CGFloat { style == .floating ? 44 : max(geometry.barHeight, 36) }
 
     var targetSize: CGSize {
         let g = geometry, f = flare
