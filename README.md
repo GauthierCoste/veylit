@@ -77,7 +77,7 @@ A new install starts simple: Focus, Clipboard, Shelf and Undo. **Now Playing**, 
 | **Focus** | A short task list with due dates. Press ▶ on a task and the time spent goes to it, over as many sessions as it takes. 15/25/50-minute or custom sessions with a progress ring in the menu bar, pause, +5 min, and optional keep-awake. |
 | **Drop** | Send files to Windows PCs and Android phones with nothing to install on them. Veylit speaks Windows' built-in Nearby sharing and Android's built-in Quick Share. Drag files to the island, let go on **Drop**, then pick the PC, or choose **Android phone** and scan the code with its camera. Encrypted, straight over your network (or Bluetooth to a PC), with live speed and progress in the island. Also: download links with a QR code for any browser, and Bluetooth file transfer to paired PCs. [How it works](docs/VEYLIT-DROP.md). |
 | **Desktops** | Your desktops as a grid, with the windows on each and, if you like, a small picture. Click one to go there, or drag a window to the notch and hold it over a desktop to take it along. Off until you turn it on in Settings › Island. |
-| **Shelf** | Drop files on the island and pick them up anywhere. Preview, open, AirDrop. Originals never move. |
+| **Shelf** | Drop files on the island and pick them up anywhere. Their icons stay beside the notch until you take them. Preview, open, AirDrop. Originals never move. |
 | **Floating note** | ⌃⌥N opens a small note over anything, full-screen apps too. Type or paste a picture. It can save to Apple Notes, and a side panel opens your existing notes. |
 | **HUDs** | Volume, brightness and charging appear in the island as they change. |
 
@@ -89,7 +89,7 @@ A new install starts simple: Focus, Clipboard, Shelf and Undo. **Now Playing**, 
   little momentum and settles back calmly. Reduce Motion swaps them for cross-fades.
 - **Peeks.** A new song or a meeting reminder briefly grows out of the island, then tucks itself away.
 - **Copy something, or bring it back with Undo,** and it shows beside the notch for two seconds with a quiet pulse
-  of light: green going in, amber coming out. Turn it off in Settings › Island › Living light.
+  of light: green going in, amber coming out, and blue for files left on the Shelf. Turn it off in Settings › Island › Living light.
 - **Hover to open, click to keep it open,** Esc or click away to close. It opens on whatever matters
   right now: the meeting about to start, the ride arriving, the song playing.
 - **Shortcuts:** ⌃⌥Space island · ⌃⌥V clipboard · ⌃⌥Z undo · ⌃⌥N note · ⌃⌥P privacy mode. **Shortcuts and Gestures** in the island's … menu lists them all.

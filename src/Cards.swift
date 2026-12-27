@@ -368,21 +368,22 @@ struct ShelfCard: View {
                     .font(.system(size: 12)).foregroundStyle(a.shelfMessage.isEmpty ? Ink.secondary : Ink.alarm)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(Color.white.opacity(IslandModel.shared.dropTargeted ? 0.5 : 0.18), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(IslandModel.shared.dropTargeted ? 0.06 : 0.02)))
+            .background { DropOutline(radius: 16) }
             .padding(.bottom, 2)
         } else {
             VStack(spacing: Space.s) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Space.s) {
-                        ForEach(a.files, id: \.self) { url in
-                            FileTile(url: url, hovered: hovered == url)
-                                .onHover { hovered = $0 ? url : (hovered == url ? nil : hovered) }
-                                .transition(.scale(scale: 0.6).combined(with: .opacity))
+                HStack(spacing: Space.s) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: Space.s) {
+                            ForEach(a.files, id: \.self) { url in
+                                FileTile(url: url, hovered: hovered == url)
+                                    .onHover { hovered = $0 ? url : (hovered == url ? nil : hovered) }
+                                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+                            }
                         }
+                        .padding(.vertical, 3)
                     }
-                    .padding(.vertical, 3)
+                    if a.files.count < Activities.shelfLimit { DropMoreTile() }
                 }
                 HStack(spacing: Space.s) {
                     Text(a.shelfMessage.isEmpty ? "\(a.files.count) item\(a.files.count == 1 ? "" : "s") · drag one out to use it" : a.shelfMessage)
@@ -396,7 +397,31 @@ struct ShelfCard: View {
     }
 }
 
+/// Where files can be dropped. It lights up while one is held over the island.
+private struct DropOutline: View {
+    let radius: CGFloat
+    var body: some View {
+        let over = IslandModel.shared.dropTargeted, shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        shape.fill(Color.white.opacity(over ? 0.06 : 0.02))
+            .overlay(shape.strokeBorder(Color.white.opacity(over ? 0.5 : 0.18), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+    }
+}
+
+private struct DropMoreTile: View {
+    var body: some View {
+        VStack(spacing: 6) {
+            Image(systemName: "tray.and.arrow.down.fill").font(.system(size: 17)).symbolEffect(.bounce, value: IslandModel.shared.dropTargeted)
+            Text("Drop more").font(.system(size: 10, weight: .medium))
+        }
+        .foregroundStyle(IslandModel.shared.dropTargeted ? Ink.primary : Ink.secondary)
+        .frame(width: FileTile.size.width, height: FileTile.size.height)
+        .background { DropOutline(radius: 14) }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 private struct FileTile: View {
+    static let size = CGSize(width: 80, height: 85)
     let url: URL
     let hovered: Bool
     var body: some View {
@@ -405,7 +430,7 @@ private struct FileTile: View {
             Text(url.lastPathComponent).font(.system(size: 10, weight: .medium)).lineLimit(2).multilineTextAlignment(.center)
                 .foregroundStyle(Ink.secondary).frame(width: 68, height: 26, alignment: .top)
         }
-        .padding(6)
+        .frame(width: Self.size.width, height: Self.size.height)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(hovered ? Ink.fillHover : Ink.fill))
         .overlay(alignment: .topTrailing) {
             if hovered {

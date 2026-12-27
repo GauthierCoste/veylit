@@ -39,6 +39,7 @@ enum Ink {
     static let well = Color.white.opacity(0.07)
     static let selected = Color.white.opacity(0.17)
     static let undo = Color(red: 1, green: 0.72, blue: 0.34)          // the light's amber
+    static let shelf = Color(red: 0.4, green: 0.66, blue: 1)          // and its blue
     static let focus = Color(red: 0.36, green: 0.86, blue: 0.62)
     static let alarm = Color(red: 1.0, green: 0.62, blue: 0.24)
 }

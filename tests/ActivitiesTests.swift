@@ -89,6 +89,22 @@ func runTests() {
     island.geometry = IslandGeometry(hasNotch: true, notchWidth: 200, barHeight: 32)
     check(island.targetSize.width == 200 + IslandModel.shared.flare * 2 && island.targetSize.height == 32, "on a notched Mac the island matches the notch")
 
+    // Files on the Shelf stay beside the notch
+    let shelved = model.files
+    func shelf(_ n: Int) { model.files = (0..<n).map { URL(fileURLWithPath: "/tmp/file\($0).txt") } }
+    for (n, wing) in [(1, 36.0), (2, 58), (3, 80), (4, 102), (30, 102)] {
+        shelf(n)
+        check(island.compactKind == .shelf && island.wing(for: .shelf) == wing, "\(n) on the Shelf")
+    }
+    shelf(1); model.start(minutes: 5)
+    check(island.compactKind == .timer && island.showsShelf(for: .timer) && island.wing(for: .timer) == 58, "the timer keeps the right side, and its room")
+    shelf(3)
+    check(island.wing(for: .timer) == 80, "three files need more")
+    check(![CompactKind.privacy, .alarm, .hud, .echo, .drop, .task].contains { island.showsShelf(for: $0) }, "these take both sides")
+    shelf(0)
+    check(!island.showsShelf(for: .timer) && island.wing(for: .timer) == 58, "an empty Shelf leaves the timer as it was")
+    model.reset(); model.files = shelved
+
     // What was copied or brought back
     let clip = ClipItem(kind: .text, text: "hello"), back = RecentAction(kind: .trash, name: "Invoice.pdf")
     func wait(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
@@ -276,6 +292,7 @@ let fixture = FileManager.default.homeDirectoryForCurrentUser.appendingPathCompo
 try "Shelf regression fixture".write(to: fixture, atomically: true, encoding: .utf8)
 Task { @MainActor in
     let model = Activities.shared
+    IslandModel.shared.mode = .expanded
     check(model.accept([NSItemProvider(object: fixture as NSURL)]), "drop accepted")
     for _ in 0..<30 {
         if model.files.contains(fixture) { break }
@@ -285,7 +302,13 @@ Task { @MainActor in
     IslandModel.shared.tab = .today
     IslandModel.shared.tab = .shelf
     check(model.files.contains(fixture), "switching tabs keeps staged files")
+    try? await Task.sleep(for: .seconds(0.5))
+    check(model.shelfLightDue, "the light waits while the island is open")
+    IslandModel.shared.mode = .compact; model.lightShelf()
+    try? await Task.sleep(for: .seconds(0.5))
+    check(!model.shelfLightDue, "and plays once it has closed")
     model.remove(fixture)
+    check(!model.shelfLightDue, "taking a file off the Shelf lights nothing")
     check(!model.files.contains(fixture) && FileManager.default.fileExists(atPath: fixture.path), "removing from the shelf never deletes the original")
     try? FileManager.default.removeItem(at: fixture)
     print("PASS: file drop, shelf retention, original files untouched")

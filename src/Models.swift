@@ -212,7 +212,23 @@ final class IslandModel {
         return .idle
     }
 
+    /// Files on the Shelf take the left side. What else is going on keeps the right.
+    func showsShelf(for kind: CompactKind) -> Bool {
+        switch kind {
+        case .shelf, .timer, .media, .activity, .meeting: return !Activities.shared.files.isEmpty
+        case .idle, .privacy, .alarm, .hud, .echo, .drop, .task: return false
+        }
+    }
+    static let shelfIcons = 3
+
     func wing(for kind: CompactKind) -> CGFloat {
+        guard showsShelf(for: kind) else { return ownWing(for: kind) }
+        let count = Activities.shared.files.count
+        let places = min(count, Self.shelfIcons) + (count > Self.shelfIcons ? 1 : 0)
+        return max(ownWing(for: kind), 36 + CGFloat(places - 1) * 22)
+    }
+
+    private func ownWing(for kind: CompactKind) -> CGFloat {
         switch kind {
         case .idle: return 0
         case .privacy: return geometry.hasNotch ? 30 : 0
@@ -305,7 +321,7 @@ final class IslandModel {
     @discardableResult
     func showEcho(_ new: IslandEcho) -> Bool {
         guard P.livingLightCopies, displayMode == .compact, !Activities.shared.privacy, IslandController.shared?.quietForLight != true else { return false }
-        LivingLight.shared.pulse(warm: new.tab == .recent)
+        LivingLight.shared.pulse(new.tab == .recent ? .undo : .copy)
         withAnimation(Motion.pick(Motion.morph)) { echo = new }
         echoWork?.cancel()
         let work = DispatchWorkItem { withAnimation(Motion.pick(Motion.shrink)) { IslandModel.shared.echo = nil } }

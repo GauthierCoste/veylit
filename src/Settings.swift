@@ -271,7 +271,7 @@ private struct IslandPane: View {
                         }
                     }
                     Toggle("Headphones connecting and low battery", isOn: $lightMoments)
-                    Toggle("Copying and undo", isOn: $lightCopies)
+                    Toggle("Copying, undo and the Shelf", isOn: $lightCopies)
                     HStack {
                         Button("Preview charging") { LivingLight.shared.previewPower() }.disabled(!lightPower)
                         Button("Preview waking") { LivingLight.shared.previewWake() }.disabled(!lightWake)

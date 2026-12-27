@@ -28,6 +28,7 @@ final class Activities: NSObject, QLPreviewPanelDataSource {
         didSet { UserDefaults.standard.set(total, forKey: "focusTotal") }
     }
     var now = Date()
+    static let shelfLimit = 30
     var files: [URL] = []
     var shelfMessage = ""
     var completed = false
@@ -37,6 +38,7 @@ final class Activities: NSObject, QLPreviewPanelDataSource {
     @ObservationIgnored private var assertion: IOPMAssertionID = 0
     @ObservationIgnored private var previewURL: URL?
     @ObservationIgnored private var shelfTouched = Date()
+    @ObservationIgnored private(set) var shelfLightDue = false
 
     var remaining: TimeInterval { paused > 0 ? paused : max(0, end - now.timeIntervalSince1970) }
     var running: Bool { end > now.timeIntervalSince1970 && paused == 0 }
@@ -113,15 +115,28 @@ final class Activities: NSObject, QLPreviewPanelDataSource {
         DroppedFiles.read(providers, pasteboard: pasteboard, for: .shelf) { urls, lost in
             let shelf = Activities.shared
             var full = false
+            let before = shelf.files.count
             withAnimation(Motion.pick(Motion.morph)) {
                 for url in urls where !shelf.files.contains(url) {
-                    if shelf.files.count < 30 { shelf.files.append(url) } else { full = true; DroppedFiles.letGo(url) }
+                    if shelf.files.count < Self.shelfLimit { shelf.files.append(url) } else { full = true; DroppedFiles.letGo(url) }
                 }
             }
-            if full { shelf.shelfMessage = "The Shelf holds 30 files. Clear a few first." }
+            if shelf.files.count > before { shelf.shelfLightDue = true; shelf.lightShelf() }
+            if full { shelf.shelfMessage = "The Shelf holds \(Self.shelfLimit) files. Clear a few first." }
             else if lost > 0 { shelf.shelfMessage = lost == 1 ? "That one couldn't be read. Try dragging the saved file." : "\(lost) of those couldn't be read." }
         }
         return !providers.isEmpty
+    }
+
+    /// Dropping a file opens the island, so the light waits until it has closed again.
+    func lightShelf() {
+        guard shelfLightDue, IslandModel.shared.mode != .expanded else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [self] in
+            guard shelfLightDue, IslandModel.shared.mode != .expanded else { return }
+            shelfLightDue = false
+            guard !files.isEmpty, !privacy, P.livingLightCopies, IslandController.shared?.quietForLight != true else { return }
+            LivingLight.shared.pulse(.shelf)
+        }
     }
 
     func remove(_ url: URL) { withAnimation(Motion.pick(Motion.morph)) { files.removeAll { $0 == url } }; letGo([url]) }
@@ -138,7 +153,7 @@ final class Activities: NSObject, QLPreviewPanelDataSource {
 
     /// Pictures Veylit is holding come back after a restart: there may be no other copy.
     func restoreShelf() {
-        for u in DroppedFiles.waiting(.shelf) where !files.contains(u) && files.count < 30 { files.append(u) }
+        for u in DroppedFiles.waiting(.shelf) where !files.contains(u) && files.count < Self.shelfLimit { files.append(u) }
         DroppedFiles.waiting(.drop).forEach(DroppedFiles.letGo)
         shelfTouched = Date()
     }

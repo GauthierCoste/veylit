@@ -327,6 +327,7 @@ final class IslandController {
             model.pinned = false
         }
         Tips.shared.hide(); Help.closed()
+        Activities.shared.lightShelf()
         model.userChoseTab = false
         suppressHoverUntil = Date().addingTimeInterval(0.5)
         if wasKey { panel.yieldKeyboard() }

@@ -86,7 +86,7 @@ struct LightUniforms {
     var hit: Float = 0, hitA: Float = 0                        // the splash as it lands on the island
     var unplug: Float = 0, unplugA: Float = 0
     var wake: Float = 1, wakeOn: Float = 0, style: Float = 0   // 0 = covers the screen, 1 = clear
-    var halo: Float = 0, warm: Float = 0
+    var halo: Float = 0, warm: Float = 0, cool: Float = 0
     var pillX: Float = 0, pillY: Float = 0, pillW: Float = 0, pillH: Float = 0, pillR: Float = 0
     var W: Float = 0, H: Float = 0, scale: Float = 1
     var ox: Float = 0, oy: Float = 0                           // where this layer sits on the screen
@@ -131,7 +131,7 @@ final class LightRenderer: @unchecked Sendable {
     private static let source = """
     #include <metal_stdlib>
     using namespace metal;
-    struct U { float t,plug,plugA,tail,hit,hitA,unplug,unplugA,wake,wakeOn,style,halo,warm,pillX,pillY,pillW,pillH,pillR,W,H,scale,ox,oy,side,peak; };
+    struct U { float t,plug,plugA,tail,hit,hitA,unplug,unplugA,wake,wakeOn,style,halo,warm,cool,pillX,pillY,pillW,pillH,pillR,W,H,scale,ox,oy,side,peak; };
     struct V { float4 p [[position]]; };
     vertex V lightVertex(uint i [[vertex_id]]) { float2 q=float2((i<<1)&2,i&2); return { float4(q*2-1,0,1) }; }
 
@@ -249,7 +249,7 @@ final class LightRenderer: @unchecked Sendable {
       }
       if(u.halo>0||u.hitA>0){
         float d=max(box(q,float2(u.pillW,u.pillH)*0.5,u.pillR),0.0), low=smoothstep(108.0,55.0,p.y), an=atan2(q.x,q.y+u.pillH);
-        float3 tone=mix(mix(mint,float3(0.20,0.72,1.0),saturate(d/34.0)),amber,saturate(u.warm));
+        float3 tone=mix(mix(mint,float3(0.20,0.72,1.0),saturate(d/34.0)),amber,saturate(u.warm)); tone=mix(tone,float3(0.14,0.42,1.0),saturate(u.cool));
         L+=(0.85*exp(-d/2.4)*mix(tone,pearl,0.45)+(0.42*exp(-d/13.0)+0.14*exp(-d/36.0))*tone*(0.75+0.5*n1(an*4.0+u.t*3.0)))*u.halo*low;
         if(u.hitA>0){ float R=66.0*u.hit, k=u.hitA*low; float3 dd=abs(d-R+float3(-0.6,0.0,0.6));
           L+=(exp(-dd/1.8)*0.85+exp(-dd/9.0)*0.30*tone+exp(-abs(d-R*0.55)/3.0)*0.35*tone)*k;
@@ -275,7 +275,8 @@ enum WakeStyle: String, CaseIterable {
 /// step through it.
 enum LightScore {
     enum Reaction: Equatable {
-        case plugIn, unplug, wake(WakeStyle), glow(warm: Bool), pulse(warm: Bool)
+        case plugIn, unplug, wake(WakeStyle), glow(warm: Bool), pulse(Pulse)
+        enum Pulse { case copy, undo, shelf }
         var isWake: Bool { if case .wake = self { true } else { false } }
     }
 
@@ -337,9 +338,10 @@ enum LightScore {
         case .glow(let warm):
             u.warm = warm ? 1 : 0
             u.halo = ramp(0, 0.3, t) * (1 - ramp(0.4, 0.88, t)) * 0.8
-        case .pulse(let warm):
+        case .pulse(let what):
             // Quieter than the rest: people copy all day.
-            u.warm = warm ? 1 : 0
+            u.warm = what == .undo ? 1 : 0
+            u.cool = what == .shelf ? 1 : 0
             u.halo = ramp(0, 0.18, t) * (1 - ramp(0.2, 0.72, t)) * 0.64
         }
     }
@@ -404,9 +406,9 @@ final class LivingLight: NSObject {
     }
 
     /// One beat around the island. Call it before the island widens, so they grow together.
-    func pulse(warm: Bool) {
+    func pulse(_ what: LightScore.Reaction.Pulse) {
         guard Date().timeIntervalSince(lastPulse) > 1, coveredAt == nil, panel == nil, !LockCards.isLocked else { return }
-        if play(.pulse(warm: warm)) { lastPulse = Date() }
+        if play(.pulse(what)) { lastPulse = Date() }
     }
 
     /// Puts the veil up while nobody can see the desktop.

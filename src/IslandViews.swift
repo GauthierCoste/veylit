@@ -101,7 +101,10 @@ struct CompactContent: View {
         let kind = model.compactKind
         let wing = model.wing(for: kind)
         HStack(spacing: 0) {
-            HStack(spacing: 0) { leading(kind); Spacer(minLength: 0) }
+            HStack(spacing: 0) {
+                if model.showsShelf(for: kind) { ShelfIcons().transition(pop) } else { leading(kind) }
+                Spacer(minLength: 0)
+            }
                 .padding(.leading, 10).frame(width: wing)
             center(kind).frame(width: model.geometry.baseWidth)
             HStack(spacing: 0) { Spacer(minLength: 0); trailing(kind) }
@@ -157,13 +160,11 @@ struct CompactContent: View {
             Image(systemName: "calendar").font(.system(size: 11.5, weight: .semibold)).foregroundStyle(CalendarModel.shared.color).transition(pop)
         case .task:
             Image(systemName: "circle").font(.system(size: 11, weight: .semibold)).foregroundStyle(Ink.focus)
-        case .shelf:
-            Image(systemName: "tray.full.fill").font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Ink.secondary)
         case .privacy:
             if IslandModel.shared.geometry.hasNotch {
                 Image(systemName: "eye.slash.fill").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(Ink.tertiary)
             }
-        case .idle:
+        case .idle, .shelf:
             EmptyView()
         }
     }
@@ -211,7 +212,7 @@ struct CompactContent: View {
             Text(CalendarModel.shared.minutesAway.map { $0 == 0 ? "Now" : "\($0)m" } ?? "").font(.system(size: 12, weight: .semibold, design: .rounded)).monospacedDigit()
                 .foregroundStyle(Ink.secondary).contentTransition(.numericText(countsDown: true))
         case .shelf:
-            Text("\(Activities.shared.files.count)").font(.system(size: 12, weight: .semibold)).monospacedDigit().foregroundStyle(Ink.secondary)
+            Image(systemName: IslandTab.shelf.symbol).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Ink.shelf).transition(pop)
         case .idle, .privacy:
             EmptyView()
         }
@@ -249,6 +250,24 @@ struct CompactContent: View {
         case .battery: return model.hudCharging ? "bolt.fill" : SystemModel.shared.batterySymbol
         case .none: return "circle"
         }
+    }
+}
+
+/// The newest files on the Shelf, then how many more there are.
+private struct ShelfIcons: View {
+    var body: some View {
+        let files = Activities.shared.files, more = files.count - IslandModel.shelfIcons
+        HStack(spacing: 4) {
+            ForEach(files.suffix(IslandModel.shelfIcons), id: \.self) { url in
+                FileIcon(url: url, size: 18).transition(.scale(scale: 0.4).combined(with: .opacity))
+            }
+            if more > 0 {
+                Text("+\(more)").font(.system(size: 11, weight: .semibold, design: .rounded)).monospacedDigit().fixedSize()
+                    .foregroundStyle(Ink.secondary).contentTransition(.numericText())
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(files.count) file\(files.count == 1 ? "" : "s") on the Shelf")
     }
 }
 
@@ -431,7 +450,19 @@ struct ExpandedContent: View {
     }
 }
 
+/// Tabs on the left, tools on the right, and the notch between them when there is one.
 struct IslandHeader: View {
+    var body: some View {
+        let side = IslandModel.shared.headerSide
+        HStack(spacing: 0) {
+            TabBar().frame(width: side, alignment: .leading)
+            Spacer(minLength: IslandModel.headerGap)
+            HeaderTools().frame(width: side, alignment: .trailing)
+        }
+    }
+}
+
+private struct HeaderTools: View {
     var body: some View {
         let model = IslandModel.shared
         HStack(spacing: 2) {
@@ -448,19 +479,7 @@ struct IslandHeader: View {
                     .rotationEffect(.degrees(model.pinned ? 0 : 40))
                     .foregroundStyle(model.pinned ? Ink.primary : Ink.secondary)
             }
-/// Tabs on the left, tools on the right, and the notch between them when there is one.
             .buttonStyle(IconButtonStyle(size: 28))
-    var body: some View {
-        let side = IslandModel.shared.headerSide
-        HStack(spacing: 0) {
-            TabBar().frame(width: side, alignment: .leading)
-            Spacer(minLength: IslandModel.headerGap)
-            HeaderTools().frame(width: side, alignment: .trailing)
-        }
-    }
-}
-
-private struct HeaderTools: View {
             .help(model.pinned ? "Unpin" : "Keep open")
             Menu {
                 Button("Shortcuts and Gestures") { IslandController.shared?.open(.help) }
@@ -479,6 +498,7 @@ private struct HeaderTools: View {
 /// A segmented tab bar. One tab at a time says its name: the one under the pointer, or else the open one.
 private struct TabBar: View {
     @Namespace private var ns
+    @State private var hovered: IslandTab?
     var body: some View {
         let model = IslandModel.shared
         HStack(spacing: 2) {
@@ -489,14 +509,17 @@ private struct TabBar: View {
         }
         .padding(2)
         .background(Capsule().fill(Ink.well))
+        .onHover { if !$0 { hovered = nil } }
+        .animation(Motion.pick(Motion.snappy), value: hovered)
     }
 }
 
 private struct TabPill: View {
     let tab: IslandTab
     let selected: Bool
+    let hover: Bool
+    let named: Bool
     let namespace: Namespace.ID
-    @State private var hovered: IslandTab?
     var body: some View {
         let model = IslandModel.shared
         Button { model.select(tab) } label: {
@@ -507,15 +530,11 @@ private struct TabPill: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.8, anchor: .leading)))
                 }
             }
-        .onHover { if !$0 { hovered = nil } }
-        .animation(Motion.pick(Motion.snappy), value: hovered)
             .foregroundStyle(selected || hover ? Ink.primary : Ink.secondary)
             .frame(width: model.tabWidth + (named ? model.nameWidth : 0), height: 28)
             .background {
                 if selected { Capsule().fill(Ink.selected).matchedGeometryEffect(id: "tab", in: namespace) }
                 else if hover { Capsule().fill(Ink.fill) }
-    let hover: Bool
-    let named: Bool
             }
             .overlay(alignment: .topTrailing) { if badge { Circle().fill(badgeColor).frame(width: 5, height: 5).offset(x: -1, y: 2) } }
             .contentShape(Capsule())
