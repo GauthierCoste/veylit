@@ -110,7 +110,7 @@ struct CompactContent: View {
         let wing = model.restingWing(for: kind)
         HStack(spacing: 0) {
             HStack(spacing: 0) {
-                if model.showsShelf(for: kind) { ShelfIcons().transition(pop) } else { leading(kind) }
+                if model.showsShelf(for: kind) { ShelfIcons(kind: kind).transition(pop) } else { leading(kind) }
                 Spacer(minLength: 0)
             }
                 .padding(.leading, model.restingPadding).frame(width: wing, alignment: .leading).clipped()
@@ -263,14 +263,15 @@ struct CompactContent: View {
 
 /// The newest files on the Shelf, then how many more there are.
 private struct ShelfIcons: View {
+    let kind: CompactKind
     var body: some View {
-        let files = Activities.shared.files, more = files.count - IslandModel.shelfIcons
-        HStack(spacing: 4) {
-            ForEach(files.suffix(IslandModel.shelfIcons), id: \.self) { url in
-                FileIcon(url: url, size: 18).transition(.scale(scale: 0.4).combined(with: .opacity))
+        let files = Activities.shared.files, (icons, more) = IslandModel.shared.shelfFit(for: kind)
+        HStack(spacing: IslandModel.shelfSpacing) {
+            ForEach(files.suffix(icons), id: \.self) { url in
+                FileIcon(url: url, size: IslandModel.shelfIconSize).transition(.scale(scale: 0.4).combined(with: .opacity))
             }
             if more > 0 {
-                Text("+\(more)").font(.system(size: 11, weight: .semibold, design: .rounded)).monospacedDigit().fixedSize()
+                Text("+\(more)").font(Font(IslandModel.shelfMoreFont)).fixedSize()
                     .foregroundStyle(Ink.secondary).contentTransition(.numericText())
             }
         }

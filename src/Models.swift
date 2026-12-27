@@ -240,6 +240,23 @@ final class IslandModel {
         }
     }
     static let shelfIcons = 3
+    static let shelfIconSize: CGFloat = 18, shelfSpacing: CGFloat = 4
+    static let shelfMoreFont: NSFont = {
+        let plain = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
+        return plain.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: 11) } ?? plain
+    }()
+
+    /// What fits whole beside the notch. When even one icon leaves no room for the count, the icon stays alone.
+    func shelfFit(for kind: CompactKind) -> (icons: Int, more: Int) {
+        let count = Activities.shared.files.count, room = restingWing(for: kind) - restingPadding
+        for icons in stride(from: min(count, Self.shelfIcons), to: 0, by: -1) {
+            let more = count - icons
+            var width = CGFloat(icons) * (Self.shelfIconSize + Self.shelfSpacing) - Self.shelfSpacing
+            if more > 0 { width += Self.shelfSpacing + ceil(("+\(more)" as NSString).size(withAttributes: [.font: Self.shelfMoreFont]).width) }
+            if width <= room { return (icons, more) }
+        }
+        return (min(count, 1), 0)
+    }
 
     func wing(for kind: CompactKind) -> CGFloat {
         guard showsShelf(for: kind) else { return ownWing(for: kind) }

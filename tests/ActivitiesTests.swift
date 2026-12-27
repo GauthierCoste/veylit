@@ -102,6 +102,17 @@ func runTests() {
     shelf(3)
     check(island.wing(for: .timer) == 80, "three files need more")
     check(![CompactKind.privacy, .alarm, .hud, .echo, .drop, .task].contains { island.showsShelf(for: $0) }, "these take both sides")
+    for (n, scale, icons, more) in [(3, 1.0, 3, 0), (5, 1, 3, 2), (30, 1, 3, 27), (5, 0.6, 1, 4), (5, 0.4, 1, 0), (2, 0, 1, 0)] {
+        shelf(n); island.restingWidthScale = scale
+        let fit = island.shelfFit(for: .shelf)
+        check(fit.icons == icons && fit.more == more, "\(n) files at \(Int(scale * 100))% show \(fit.icons) whole icons and +\(fit.more)")
+    }
+    for n in 1...30 { for step in 0...20 {
+        shelf(n); island.restingWidthScale = Double(step) / 20
+        let icons = CGFloat(island.shelfFit(for: .shelf).icons)
+        check(icons >= 1 && icons * 22 - 4 <= island.restingWing(for: .shelf) - island.restingPadding, "no icon is cut")
+    } }
+    island.restingWidthScale = 1
     shelf(0)
     check(!island.showsShelf(for: .timer) && island.wing(for: .timer) == 58, "an empty Shelf leaves the timer as it was")
     model.reset(); model.files = shelved
