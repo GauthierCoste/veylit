@@ -13,7 +13,7 @@ extension P {
 struct ClipsCard: View {
     static let row: CGFloat = 44
     private static let gap: CGFloat = 4, shown = 3, more: CGFloat = 18, foot: CGFloat = 26
-    @MainActor private static var locked: Bool { Unlock.Place.clips.on && !Unlock.fresh(Unlock.shared.lastYes) }
+    @MainActor private static var locked: Bool { Unlock.shared.locks(.clips) }
     @MainActor private static var listHeight: CGFloat {
         let n = ClipboardModel.shared.items.count
         return CGFloat(min(n, shown)) * (row + gap) - gap + (n > shown ? more : 0)

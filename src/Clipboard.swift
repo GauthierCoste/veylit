@@ -56,6 +56,10 @@ struct ClipItem: Identifiable, Codable, Equatable {
         case .file: return Color(red: 1.0, green: 0.72, blue: 0.36)
         }
     }
+    /// Whether the closed island may show the copy itself. Behind Touch ID, it only says what kind it is.
+    @MainActor var showsPicture: Bool { kind != .text && kind != .link && !Unlock.shared.locks(.clips) }
+    /// For an icon that mustn't give the copy away: a color's own tint is what was copied.
+    var kindTint: Color { kind == .color ? Ink.secondary : tint }
 
     @MainActor var dragProvider: NSItemProvider {
         switch kind {

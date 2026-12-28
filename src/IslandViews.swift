@@ -147,9 +147,9 @@ struct CompactContent: View {
                 .contentTransition(.symbolEffect(.replace)).frame(width: 20).transition(pop)
         case .echo:
             switch IslandModel.shared.echo {
-            case .copied(let item) where item.kind == .text || item.kind == .link:
-                Image(systemName: item.symbol).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(item.tint).transition(pop)
-            case .copied(let item): ClipThumb(item: item, size: 18, radius: 4.5).id(item.id).transition(pop)
+            case .copied(let item) where item.showsPicture: ClipThumb(item: item, size: 18, radius: 4.5).id(item.id).transition(pop)
+            case .copied(let item):
+                Image(systemName: item.symbol).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(item.kindTint).transition(pop)
             case .undone(let action): RecentIcon(action: action).frame(width: 18, height: 18).id(action.id).transition(pop)
             case nil: EmptyView()
             }
