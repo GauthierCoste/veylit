@@ -29,6 +29,7 @@ enum P {
     static var preferredDisplay: String { defaults.string(forKey: "preferredDisplay") ?? "automatic" }
     static var style: IslandStyle { IslandStyle(rawValue: defaults.string(forKey: "islandStyle") ?? "") ?? .notch }
     static var compactIsland: Bool { bool("compactIsland", false) }
+    static var headerBelowNotch: Bool { bool("headerBelowNotch", false) }
     static var bluetooth: Bool { bool("bluetoothCards", true) }
     static var clipboard: Bool { bool("clipboardHistory", true) }
     static var autoPrivacyShare: Bool { bool("autoPrivacyShare", true) }
@@ -143,6 +144,8 @@ final class IslandModel {
     var style: IslandStyle = P.style
     /// The smaller size, for people who find the open island a lot.
     var compact = P.compactIsland
+    /// Where the tabs go on a notch: below it, or either side of it.
+    var headerBelowNotch = P.headerBelowNotch
     var hideBrowserPlayback = P.bool("hideBrowserPlayback", false) {
         didSet {
             P.set(hideBrowserPlayback, "hideBrowserPlayback")
@@ -176,9 +179,11 @@ final class IslandModel {
     static let headerGap: CGFloat = 8
     static let tabFont = NSFont.systemFont(ofSize: 13, weight: .semibold)
 
+    /// Floating hangs below the notch, so its header is always in one row.
+    var meetsNotch: Bool { geometry.hasNotch && style != .floating }
     /// Room for the header on each side of the notch. Both sides match, because the island is centred on it.
     var headerSide: CGFloat? {
-        guard geometry.hasNotch, style != .floating else { return nil }
+        guard meetsNotch, !headerBelowNotch else { return nil }
         return max(tabsWidth(Self.tabWidths.lowerBound), toolsWidth)
     }
     func tabsWidth(_ tab: CGFloat) -> CGFloat { CGFloat(IslandTab.bar.count) * (tab + 2) + 2 + nameWidth }
@@ -303,7 +308,9 @@ final class IslandModel {
     }
 
     /// From the top of the open island to the bottom of its header.
-    var expandedTop: CGFloat { style == .floating ? 44 : max(geometry.barHeight, 36) }
+    var expandedTop: CGFloat { headerHeight + (tabsBelowNotch ? geometry.barHeight : 0) }
+    var headerHeight: CGFloat { style == .floating ? 44 : tabsBelowNotch ? 36 : max(geometry.barHeight, 36) }
+    private var tabsBelowNotch: Bool { meetsNotch && headerBelowNotch }
 
     /// How tall the closed island is when no pet is walking under it.
     var restHeight: CGFloat { style == .floating ? geometry.barHeight - 6 : geometry.barHeight }

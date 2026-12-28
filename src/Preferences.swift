@@ -5,7 +5,7 @@ import SwiftUI
 
 enum Preferences {
     static let reset = Module.allCases.map(\.key) + [
-        "clipsTab", "preferredDisplay", "alwaysVisible", "haptics", "islandStyle", "compactIsland", "restingWidthScale", "pet", "petWalks",
+        "clipsTab", "preferredDisplay", "alwaysVisible", "haptics", "islandStyle", "compactIsland", "headerBelowNotch", "restingWidthScale", "pet", "petWalks",
         "hoverExpand", "trackPeek", "gestures", "idleMeeting", "tips", "idleClock",
         "spacesTab", "spacesDrag", "spacesPictures",
         "livingLight", "livingLightPower", "livingLightWake", "livingLightMoments", "livingLightCopies", "livingLightLocked", "livingLightDark", "wakeStyle",
@@ -32,7 +32,7 @@ enum Preferences {
         island.clipsChanged()
         island.setStyle(P.style)
         withAnimation(Motion.pick(Motion.morph)) {
-            island.compact = P.compactIsland; island.restingWidthScale = 1; island.hideBrowserPlayback = false
+            island.compact = P.compactIsland; island.headerBelowNotch = P.headerBelowNotch; island.restingWidthScale = 1; island.hideBrowserPlayback = false
             PetStage.shared.choose(nil); PetStage.shared.setWalks(true)
         }
         FocusTasks.shared.minutes = FocusTasks.usualMinutes

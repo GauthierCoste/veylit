@@ -26,13 +26,14 @@ enum Module: CaseIterable {
     var isOn: Bool { P.bool(key, Self.onByDefault) }
     static var enabled: Set<Module> { Set(allCases.filter(\.isOn)) }
 
-    /// These used to be on for everyone and the Clipboard tab off, so people who already use Veylit keep it that way.
+    /// These used to be on for everyone, with the Clipboard tab off and the tabs below the notch.
+    /// People who already use Veylit keep it that way.
     static func launched(knownUser: Bool) {
         guard !P.bool("modulesSettled", false) else { return }
         P.set(true, "modulesSettled")
         guard knownUser else { return }
         for module in allCases { keep(true, module.key) }
-        keep(false, "clipsTab")
+        keep(false, "clipsTab"); keep(true, "headerBelowNotch")
     }
     private static func keep(_ value: Bool, _ key: String) {
         if P.defaults.object(forKey: key) == nil { P.set(value, key) }

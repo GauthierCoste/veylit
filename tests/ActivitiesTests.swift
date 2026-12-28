@@ -318,19 +318,23 @@ func runTests() {
     func look() { island.modules = Module.enabled; island.clipsChanged() }
     start(); Module.launched(knownUser: false); look()
     check(IslandTab.bar == [.clips, .shelf, .focus, .recent] && IslandTab.home == .focus, "a new Mac starts with four tabs, got \(IslandTab.bar)")
+    check(!P.headerBelowNotch, "beside the notch")
     check(!TourScene.everything.contains(.music) && !TourStep.all.contains { $0.scene == .send }, "the tour shows only those")
     for module in Module.allCases { P.set(true, module.key) }; look()
     check(IslandTab.bar == [.clips, .shelf, .focus, .media, .today, .drop, .recent], "what you add goes before Undo, got \(IslandTab.bar)")
     start(); P.set(false, Module.media.key); Module.launched(knownUser: true)
     check(Module.enabled == [.today, .drop, .notes], "an update keeps what was on, and what was switched off")
     check(!P.clipsTab, "and doesn't add the Clipboard tab, which was off")
-    start(); P.set(true, "clipsTab"); Module.launched(knownUser: true)
-    check(P.clipsTab, "unless it was switched on")
+    check(P.headerBelowNotch, "nor move the tabs up beside the notch")
+    start(); P.set(true, "clipsTab"); P.set(false, "headerBelowNotch"); Module.launched(knownUser: true)
+    check(P.clipsTab && !P.headerBelowNotch, "unless that was chosen")
     P.set(true, "touchIDClips"); P.set(168.0, "historyHours"); P.set(true, "compactIsland")
     Preferences.forget(); Module.launched(knownUser: true); look()
     check(Module.enabled.isEmpty && P.clipsTab && !P.compactIsland, "a reset goes back to the simple island, and stays there")
     check(P.bool("touchIDClips", false) && P.double("historyHours", 24) == 168, "but not locks or history")
     P.set(nil, "touchIDClips"); P.set(nil, "historyHours"); P.set(nil, "modulesSettled")
+    P.set(true, "headerBelowNotch"); island.headerBelowNotch = true; Preferences.resetAll()
+    check(!P.headerBelowNotch && !island.headerBelowNotch, "a reset moves the tabs back beside the notch right away")
 
     let source = try! FileManager.default.contentsOfDirectory(atPath: "src").map { try! String(contentsOfFile: "src/\($0)", encoding: .utf8) }.joined()
     let settings = Set(source.matches(of: #/@AppStorage\("([^"]+)"\)/#).map { String($0.1) })
@@ -346,13 +350,13 @@ func runTests() {
     island.mode = .expanded; island.tab = .focus
     for timed in [false, true] {
         if timed { model.start(minutes: 25) } else { model.reset() }
-        for style in IslandStyle.allCases { for bar in [24.0, 32, 38] { for notch in [false, true] {
-            island.style = style; island.geometry.barHeight = bar; island.geometry.hasNotch = notch
+        for style in IslandStyle.allCases { for bar in [24.0, 32, 38] { for (notch, below) in [(false, false), (true, false), (true, true)] {
+            island.style = style; island.geometry.barHeight = bar; island.geometry.hasNotch = notch; island.headerBelowNotch = below
             let need = island.topInset + island.targetSize.height + Tips.height
             check(need <= IslandController.canvas.height, "\(style) at \(bar) needs \(need)")
         } } }
     }
-    model.reset()
+    model.reset(); island.headerBelowNotch = false
 
     // The header sits either side of the notch, whatever is switched on
     let optional = Module.allCases.map(\.key) + ["spacesTab", "clipsTab"]
@@ -370,6 +374,10 @@ func runTests() {
             check(island.targetSize.width + 52 <= IslandController.canvas.width, "\(IslandTab.bar.count) tabs and the shadow don't fit in the window")
             let width = island.expandedWidth
             for tab in IslandTab.bar { island.tab = tab; check(island.expandedWidth == width, "\(tab) changes the width") }
+            island.headerBelowNotch = true
+            check(island.expandedWidth < 600 && island.expandedTop == 74, "below a \(notch) pt notch, \(IslandTab.bar.count) tabs take \(island.expandedWidth)")
+            check(island.tabsWidth(island.tabWidth) + 8 + island.toolsWidth <= island.expandedWidth - island.cardInset * 2, "and don't run into the buttons")
+            island.headerBelowNotch = false
         } }
     }
     check(most == 8, "every tab was tried")
@@ -379,10 +387,13 @@ func runTests() {
     check(island.expandedTop == 38 && (650...700).contains(island.expandedWidth), "the header is level with the notch, and four tabs keep it small: \(island.expandedWidth)")
     island.geometry.barHeight = 32
     check(island.expandedTop == 36, "a shallow notch still leaves room for the tabs")
+    island.headerBelowNotch = true
+    check(island.expandedTop == 68 && island.expandedWidth == 500, "below the notch, it's as narrow as without one")
     island.style = .floating
-    check(island.expandedTop == 44 && island.expandedWidth == 500, "floating keeps its header in one row")
+    check(island.expandedTop == 44 && island.expandedWidth == 500, "floating keeps its header in one row, whatever was chosen")
     island.style = .notch; island.geometry = IslandGeometry(hasNotch: false, notchWidth: 0, barHeight: 24)
     check(island.expandedTop == 36 && island.expandedWidth == 500, "so does a screen without a notch")
+    island.headerBelowNotch = false
     island.compact = true
     check(island.expandedWidth == 432, "and the smaller size")
     island.compact = false; island.modules = modulesBefore; island.clips = clipsBefore

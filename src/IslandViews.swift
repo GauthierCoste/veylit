@@ -417,7 +417,7 @@ struct ExpandedContent: View {
     var body: some View {
         let model = IslandModel.shared
         VStack(spacing: 0) {
-            IslandHeader().frame(height: model.expandedTop)
+            IslandHeader().frame(height: model.headerHeight).padding(.top, model.expandedTop - model.headerHeight)
             ZStack {
                 if model.dropTargeted && P.drop {
                     DragTargets().transition(.materialize)
@@ -459,7 +459,7 @@ struct ExpandedContent: View {
     }
 }
 
-/// Tabs on the left, tools on the right, and the notch between them when there is one.
+/// Tabs on the left, tools on the right, and the notch between them unless they sit below it.
 struct IslandHeader: View {
     var body: some View {
         let side = IslandModel.shared.headerSide

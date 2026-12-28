@@ -218,6 +218,7 @@ private struct IslandPane: View {
     @AppStorage("wakeStyle") private var wakeStyle = WakeStyle.silk.rawValue
     @State private var style = P.style
     @AppStorage("compactIsland") private var compact = false
+    @AppStorage("headerBelowNotch") private var headerBelow = false
     @AppStorage("restingWidthScale") private var restingWidthScale = 1.0
     var body: some View {
         Form {
@@ -239,6 +240,14 @@ private struct IslandPane: View {
                         withAnimation(Motion.pick(Motion.morph)) { IslandModel.shared.compact = on }
                         IslandController.shared?.open(IslandModel.shared.tab, pinned: false)
                     }
+                if IslandModel.shared.meetsNotch {
+                    Picker("Tabs when open", selection: $headerBelow) { Text("Beside the notch").tag(false); Text("Below the notch").tag(true) }
+                        .pickerStyle(.segmented)
+                        .onChange(of: headerBelow) { _, below in
+                            withAnimation(Motion.pick(Motion.morph)) { IslandModel.shared.headerBelowNotch = below }
+                            IslandController.shared?.open(IslandModel.shared.tab, pinned: false)
+                        }
+                }
             }
             Section("When it's closed") {
                 LabeledContent("Width") {
