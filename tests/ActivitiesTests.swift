@@ -323,9 +323,12 @@ func runTests() {
     check(IslandTab.bar == [.clips, .shelf, .focus, .media, .today, .drop, .recent], "what you add goes before Undo, got \(IslandTab.bar)")
     start(); P.set(false, Module.media.key); Module.launched(knownUser: true)
     check(Module.enabled == [.today, .drop, .notes], "an update keeps what was on, and what was switched off")
+    check(!P.clipsTab, "and doesn't add the Clipboard tab, which was off")
+    start(); P.set(true, "clipsTab"); Module.launched(knownUser: true)
+    check(P.clipsTab, "unless it was switched on")
     P.set(true, "touchIDClips"); P.set(168.0, "historyHours"); P.set(true, "compactIsland")
     Preferences.forget(); Module.launched(knownUser: true); look()
-    check(Module.enabled.isEmpty && !P.compactIsland, "a reset goes back to the simple island, and stays there")
+    check(Module.enabled.isEmpty && P.clipsTab && !P.compactIsland, "a reset goes back to the simple island, and stays there")
     check(P.bool("touchIDClips", false) && P.double("historyHours", 24) == 168, "but not locks or history")
     P.set(nil, "touchIDClips"); P.set(nil, "historyHours"); P.set(nil, "modulesSettled")
 
