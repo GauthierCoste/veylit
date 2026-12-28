@@ -593,8 +593,9 @@ final class IslandController {
     }
 }
 
-/// Works out whether a pointer over the closed island means to open it.
+/// Works out whether a pointer over the closed island means to open it, or one over a tab to read its name.
 struct HoverIntent {
+    static let pause = 0.26
     private var at: CGPoint?, since = 0.0
 
     /// The very top edge is a place you throw the pointer to, so it opens fast. Lower down, where tabs and
@@ -604,6 +605,6 @@ struct HoverIntent {
         guard let last = at else { at = p; since = now; return false }
         let thrown = p.y >= top - 2
         if hypot(p.x - last.x, p.y - last.y) > (thrown ? 24 : 3) { at = p; since = now; return false }
-        return now - since >= (thrown ? 0.1 : peeking ? 0.12 : 0.26)
+        return now - since >= (thrown ? 0.1 : peeking ? 0.12 : Self.pause)
     }
 }

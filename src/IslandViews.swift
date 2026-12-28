@@ -504,23 +504,53 @@ private struct HeaderTools: View {
     }
 }
 
-/// A segmented tab bar. One tab at a time says its name: the one under the pointer, or else the open one.
+/// A segmented tab bar. One tab at a time says its name: the one the pointer stopped on, or else the open one.
 private struct TabBar: View {
     @Namespace private var ns
-    @State private var hovered: IslandTab?
+    @State private var names = TabNames()
+    private static let space = "tabs"
     var body: some View {
         let model = IslandModel.shared
+        let named = names.named(open: model.tab)
         HStack(spacing: 2) {
             ForEach(IslandTab.bar) { tab in
-                TabPill(tab: tab, selected: model.tab == tab, hover: hovered == tab, named: (hovered ?? model.tab) == tab, namespace: ns)
-                    .onHover { if $0 { hovered = tab } }
+                TabPill(tab: tab, selected: model.tab == tab, hover: names.hovered == tab, named: named == tab, namespace: ns) { names.picked(); model.select(tab) }
+                    .onContinuousHover(coordinateSpace: .named(Self.space)) { if case .active(let p) = $0 { names.moved(to: p, over: tab, now: CACurrentMediaTime()) } }
             }
         }
         .padding(2)
         .background(Capsule().fill(Ink.well))
-        .onHover { if !$0 { hovered = nil } }
-        .animation(Motion.pick(Motion.snappy), value: hovered)
+        .coordinateSpace(.named(Self.space))
+        .onHover { if !$0 { names.left() } }
+        .task(id: names.pointer) {
+            guard names.pointer != nil, (try? await Task.sleep(for: .seconds(HoverIntent.pause))) != nil else { return }
+            names.waited(now: CACurrentMediaTime())
+        }
+        .animation(Motion.pick(Motion.snappy), value: [names.hovered, named])
     }
+}
+
+/// Which tab says its name. A name takes room and moves the other tabs, so it only opens where the pointer stops.
+struct TabNames {
+    private(set) var hovered: IslandTab?
+    private(set) var pointer: CGPoint?
+    private var stopped: IslandTab?
+    private var intent = HoverIntent()
+
+    func named(open: IslandTab) -> IslandTab { stopped ?? open }
+
+    /// `p` is measured in the whole bar, because the tabs themselves move.
+    mutating func moved(to p: CGPoint, over tab: IslandTab, now: Double) {
+        if tab != hovered { intent = HoverIntent() }
+        hovered = tab; pointer = p
+        if intent.wants(p, across: -.infinity ... .infinity, top: .infinity, peeking: false, now: now) { stopped = tab }
+    }
+    /// A pointer that has stopped says nothing more, so this asks again for it.
+    mutating func waited(now: Double) {
+        if let hovered, let pointer { moved(to: pointer, over: hovered, now: now) }
+    }
+    mutating func picked() { stopped = nil; intent = HoverIntent() }
+    mutating func left() { self = TabNames() }
 }
 
 private struct TabPill: View {
@@ -529,9 +559,10 @@ private struct TabPill: View {
     let hover: Bool
     let named: Bool
     let namespace: Namespace.ID
+    let pick: () -> Void
     var body: some View {
         let model = IslandModel.shared
-        Button { model.select(tab) } label: {
+        Button(action: pick) {
             HStack(spacing: 5) {
                 Image(systemName: tab.symbol).symbolRenderingMode(tab == .focus ? .monochrome : .hierarchical).font(.system(size: 15, weight: .medium))
                 if named {

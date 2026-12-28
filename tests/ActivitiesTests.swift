@@ -237,6 +237,28 @@ func runTests() {
     check((opens({ CGPoint(x: 700 + $0 * 40, y: 900) }, for: 1) ?? 9) < 0.18, "a throw to the top edge opens it right away")
     check((opens({ _ in CGPoint(x: 700, y: 885) }, for: 1, peeking: true) ?? 9) < 0.2, "a peek opens sooner")
 
+    // Tabs stay put while the pointer moves: a name opens where it stops
+    var names = TabNames(), clock = 0.0
+    func move(from x: Double, to end: Double, over tab: IslandTab, speed: Double) {
+        let path = stride(from: 0, through: abs(end - x), by: speed / 30)
+        for d in path { names.moved(to: CGPoint(x: end < x ? x - d : x + d, y: 14), over: tab, now: clock); clock += 1.0 / 30 }
+    }
+    func rest(_ seconds: Double) { clock += seconds; names.waited(now: clock) }
+    move(from: 200, to: 172, over: .recent, speed: 60); move(from: 170, to: 142, over: .drop, speed: 60); move(from: 140, to: 125, over: .media, speed: 60)
+    check(names.hovered == .media && names.named(open: .clips) == .clips, "on the way to Now Playing, Undo lights up but nothing moves")
+    rest(0.3)
+    check(names.named(open: .clips) == .media, "stopping on a tab opens its name")
+    move(from: 125, to: 112, over: .media, speed: 60); move(from: 110, to: 82, over: .today, speed: 60)
+    check(names.hovered == .today && names.named(open: .clips) == .media, "and it stays open until the pointer stops somewhere else")
+    names.picked()
+    check(names.named(open: .today) == .today, "a click says the name of the tab it opens")
+    rest(0.3)
+    check(names.named(open: .clips) == .clips, "and starts the wait again")
+    move(from: 82, to: 60, over: .focus, speed: 30)
+    check(names.hovered == .focus && names.named(open: .today) == .today, "a slow pointer hasn't stopped")
+    names.left(); rest(0.3)
+    check(names.hovered == nil && names.named(open: .today) == .today, "leaving the tabs gives the name back to the open one")
+
     // Other people's devices can be kept off the send list
     let drop = DropModel.shared
     drop.addDebugDevice(name: "MY-PC", host: "127.0.0.1", port: 9, type: 9); drop.addDebugDevice(name: "NEXT-DOOR", host: "127.0.0.1", port: 9, type: 9)
