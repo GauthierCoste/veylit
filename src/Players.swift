@@ -188,7 +188,7 @@ final class Players {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { if self.viewers > 0 { self.run() } }
     }
 
-    private func clear() { apply(Update(players: [], pictures: [:])) }
+    func clear() { apply(Update(players: [], pictures: [:])) }
 
     func apply(_ update: Update) {
         let tracks = Set(update.players.map(\.track))

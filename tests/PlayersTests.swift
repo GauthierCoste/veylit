@@ -95,5 +95,10 @@ MainActor.assumeIsolated {
     let withRow = island.expandedContentHeight; SecondPlayer.shared.forget(spotify)
     check("Spotify still gets its row if the list can't be read", withRow - island.expandedContentHeight == 48)
 
+    // Switched off in Settings.
+    show([one(chrome), one(spotify, main: true)], main: spotify); players.pick(players.list[0])
+    MediaEngine.shared.pause()
+    check("switching Now Playing off empties the list", players.list.isEmpty && players.picked == nil)
+
     print(failed == 0 ? "All player list checks passed." : "\(failed) failed."); exit(failed == 0 ? 0 : 1)
 }

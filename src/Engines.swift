@@ -234,7 +234,7 @@ final class MediaEngine: @unchecked Sendable {
             self.buffer.removeAll(); self.payload = [:]
             self.cachedArtwork = nil; self.cachedAccent = nil; self.lastArtworkHash = 0; self.lastLook = ""
         }
-        MediaModel.shared.clear(); SecondPlayer.shared.clear(); LockCards.shared.reconcile()
+        MediaModel.shared.clear(); SecondPlayer.shared.clear(); Players.shared.clear(); LockCards.shared.reconcile()
     }
     func resume() { queue.async { self.paused = false; if self.process == nil { self.startStream() }; self.refresh() } }
 
