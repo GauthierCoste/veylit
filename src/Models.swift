@@ -201,6 +201,8 @@ final class IslandModel {
     var nudge: CGFloat = 0           // horizontal swipe feedback
     var tabForward = true
     @ObservationIgnored var userChoseTab = false
+    /// Something was playing when the island opened.
+    private(set) var mediaFirst = false
 
     @ObservationIgnored private var hudWork: DispatchWorkItem?
     @ObservationIgnored private var echoWork: DispatchWorkItem?
@@ -361,6 +363,18 @@ final class IslandModel {
         return tab == .devices || tab == .help || !tab.available ? .home : tab
     }
 
+    /// The tabs in the order they show.
+    var bar: [IslandTab] {
+        let all = IslandTab.bar
+        return mediaFirst && all.contains(.media) ? [.media] + all.filter { $0 != .media } : all
+    }
+
+    /// Called as the island opens. Tabs never move while it's open.
+    func orderTabs(now: Date = Date()) {
+        guard mode != .expanded else { return }
+        mediaFirst = IslandTab.media.available && (MediaModel.shared.isPlaying(at: now) || SecondPlayer.shared.shown?.playing == true)
+    }
+
     // MARK: transient states
 
     func showHUD(_ kind: HUDKind, value: Double, charging: Bool = false, seconds: Double = 1.6) {
@@ -404,8 +418,8 @@ final class IslandModel {
 
     func select(_ newTab: IslandTab) {
         guard newTab != tab, newTab.available else { return }
-        let all = IslandTab.allCases
-        tabForward = (all.firstIndex(of: newTab) ?? 0) > (all.firstIndex(of: tab) ?? 0)
+        func place(_ tab: IslandTab) -> Int { bar.firstIndex(of: tab) ?? bar.count }
+        tabForward = place(newTab) > place(tab)
         userChoseTab = true
         withAnimation(Motion.pick(Motion.morph)) { tab = newTab }
     }
@@ -433,7 +447,10 @@ final class MediaModel {
     static let shared = MediaModel()
 
     var active = false
-    var playing = false
+    var playing = false {
+        didSet { if oldValue && !playing { stoppedAt = Date() } }
+    }
+    @ObservationIgnored private var stoppedAt = Date.distantPast
     var title = ""
     var artist = ""
     var album = ""
@@ -459,6 +476,11 @@ final class MediaModel {
         title = ""; artist = ""; album = ""; bundleID = ""; appName = "Media"; appIcon = nil; artwork = nil
         duration = 0; elapsedBase = 0; rate = 0; trackKey = ""; error = nil
     }
+
+    /// The longest silence between two songs.
+    static let songGap: TimeInterval = 2
+    /// Still true between two songs.
+    func isPlaying(at now: Date) -> Bool { playing || now.timeIntervalSince(stoppedAt) < Self.songGap }
 
     // Match the Now Playing source, even when a different app is in front.
     // Browser variants and their helpers often append a dotted suffix.

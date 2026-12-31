@@ -12,6 +12,7 @@
 #   tests/ShelfTests.swift      dropping temporary files and pictures, and screens above the island
 #   tests/SecondPlayerTests.swift  music and a browser at once: which row shows, and what may be sent
 #   tests/PlayersTests.swift    the list of everything playing: who has a row, and which buttons it gets
+#   tests/TabsTests.swift       the order of the tabs: when Now Playing comes first, and that nothing moves while open
 #   tests/GlassTests.swift      the island keeps its Liquid Glass when a tab is clicked
 #   tests/UpdaterTests.swift    updates: when they install, and that a failed one changes nothing
 #   tests/PetTests.swift        the notch pets: each its own way across, never stuck, asleep when you're away
@@ -25,7 +26,7 @@ cd "$(dirname "$0")/.."
 TEST_DIR=$(mktemp -d /tmp/veylit-tests.XXXXXX)
 trap 'rm -rf "$TEST_DIR"' EXIT
 SOURCES=($(ls src/*.swift | grep -v '/main.swift$'))
-for t in ActivitiesTests FocusTests DropTests StatsTests LightTests LockLightTests RecentTests NotesTests QuickShareTests SpacesTests ShelfTests SecondPlayerTests PlayersTests GlassTests UpdaterTests PetTests ClipSourceTests; do
+for t in ActivitiesTests FocusTests DropTests StatsTests LightTests LockLightTests RecentTests NotesTests QuickShareTests SpacesTests ShelfTests SecondPlayerTests PlayersTests TabsTests GlassTests UpdaterTests PetTests ClipSourceTests; do
   mkdir -p "$TEST_DIR/$t"
   cp "tests/$t.swift" "$TEST_DIR/$t/main.swift"
   echo "==> $t"

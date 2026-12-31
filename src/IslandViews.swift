@@ -513,7 +513,7 @@ private struct TabBar: View {
         let model = IslandModel.shared
         let named = names.named(open: model.tab)
         HStack(spacing: 2) {
-            ForEach(IslandTab.bar) { tab in
+            ForEach(model.bar) { tab in
                 TabPill(tab: tab, selected: model.tab == tab, hover: names.hovered == tab, named: named == tab, namespace: ns) { names.picked(); model.select(tab) }
                     .onContinuousHover(coordinateSpace: .named(Self.space)) { if case .active(let p) = $0 { names.moved(to: p, over: tab, now: CACurrentMediaTime()) } }
             }

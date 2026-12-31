@@ -97,6 +97,7 @@ A new install starts simple: Focus, Clipboard, Shelf and Undo. **Now Playing**, 
   in its own way, keeps its own habits, and curls up when you're away. Off until you choose one.
 - **Shortcuts:** ⌃⌥Space island · ⌃⌥V clipboard · ⌃⌥Z undo · ⌃⌥N note · ⌃⌥P privacy mode. **Shortcuts and Gestures** in the island's … menu lists them all.
 - **Privacy mode** hides titles, notes and alerts with one shortcut, for screen sharing. In the list of what's playing, only app names stay.
+- **Now Playing comes first** in the tabs when something is playing as you open the island. Tabs never move while it's open.
 
 ## Performance
 

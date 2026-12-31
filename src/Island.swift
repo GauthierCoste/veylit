@@ -285,6 +285,7 @@ final class IslandController {
     func expand(pinned: Bool) {
         guard !locked else { return }
         collapseWork?.cancel()
+        model.orderTabs()
         if model.mode != .expanded {
             // Open on whatever matters right now, unless the person just picked a tab.
             if !model.userChoseTab {
