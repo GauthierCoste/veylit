@@ -360,11 +360,13 @@ final class IslandController {
             model.nudge = pull
             if abs(scrollX) > 70 {
                 scrollConsumed = true; Tips.used("swipe")
-                if scrollX < 0 { MediaEngine.shared.next() } else { MediaEngine.shared.previous() }
+                Players.shared.skip(scrollX < 0 ? .next : .previous)
                 haptic(.alignment)
                 withAnimation(Motion.pick(Motion.morph)) { model.nudge = 0 }
             }
         } else if model.mode == .expanded && model.tab == .focus && FocusCard.scrolls {
+            return
+        } else if model.mode == .expanded && model.tab == .media && Players.shared.scrolls {
             return
         } else if abs(scrollY) > 60 && abs(scrollY) > abs(scrollX) * 1.4 {
             scrollConsumed = true
