@@ -39,15 +39,9 @@ struct MediaCard: View {
                 if let picked = Players.shared.featured { PickedPlayerCard(player: picked) } else {
                 // Artwork, then title and artist held together as one unit.
                 HStack(alignment: .center, spacing: 14) {
-                    Button { media.openApp() } label: {
-                        ArtworkView(image: media.artwork, appIcon: media.appIcon, size: compact ? 48 : 60, radius: compact ? 11 : 13, badge: !media.artworkIsIcon, glow: !media.artworkIsIcon)
-                    }
-                    .buttonStyle(HoverLiftStyle())
-                    .help("Open \(media.appName)")
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(media.displayTitle)
-                            .font(.system(size: 15, weight: .semibold)).tracking(-0.2)
-                            .lineLimit(1).truncationMode(.tail)
+                    OpenPlayingButton(app: media.appName, title: media.displayTitle, action: media.openApp) {
+                        ArtworkView(image: media.picture, appIcon: media.icon, size: compact ? 48 : 60, radius: compact ? 11 : 13, badge: !media.artworkIsIcon, glow: !media.artworkIsIcon)
+                    } detail: {
                         HStack(spacing: 5) {
                             Text(media.displayArtist).lineLimit(1).truncationMode(.tail)
                             if !media.album.isEmpty && media.album != media.title {
@@ -55,10 +49,8 @@ struct MediaCard: View {
                                 Text(media.album).lineLimit(1).truncationMode(.tail).foregroundStyle(Ink.tertiary).layoutPriority(-1)
                             }
                         }
-                        .font(.system(size: 13)).foregroundStyle(Ink.secondary)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    MediaVisualizer(width: 20, height: 16).opacity(media.playing ? 1 : 0.45)
+                    PlaybackBars(width: 20, height: 16).opacity(media.playing ? 1 : 0.45)
                 }
                 ScrubberRow()
                 ControlsRow()
@@ -75,6 +67,42 @@ struct MediaCard: View {
     }
 }
 
+/// The artwork and the names beside it, as one button that goes to what's playing.
+struct OpenPlayingButton<Artwork: View, Detail: View>: View {
+    let app: String, title: String, action: () -> Void
+    @ViewBuilder let artwork: Artwork
+    @ViewBuilder let detail: Detail
+    @State private var hover = false
+    @State private var pressed = false
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                artwork.modifier(HoverLift(hover: hover, pressed: pressed)).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 5) {
+                        Text(title).font(.system(size: 15, weight: .semibold)).tracking(-0.2).lineLimit(1).truncationMode(.tail)
+                        Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Ink.secondary)
+                            .opacity(hover ? 1 : 0).accessibilityHidden(true)
+                    }
+                    detail.font(.system(size: 13)).foregroundStyle(Ink.secondary)
+                }
+            }
+            .contentShape(Rectangle())
+            .animation(Motion.snappy, value: hover)
+            .onHover { hover = $0 }
+        }
+        .buttonStyle(PressReader(pressed: $pressed))
+        .help("Open \(app)").accessibilityHint("Opens \(app)")
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+private struct PressReader: ButtonStyle {
+    @Binding var pressed: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.onChange(of: configuration.isPressed) { pressed = $1 }
+    }
+}
+
 /// Lifts slightly on hover and dips on press — for artwork and tiles.
 struct HoverLiftStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View { HoverLiftBody(configuration: configuration) }
@@ -84,11 +112,18 @@ private struct HoverLiftBody: View {
     @State private var hover = false
     var body: some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.95 : (hover ? 1.035 : 1))
-            .shadow(color: .black.opacity(hover ? 0.35 : 0), radius: 8, y: 4)
-            .animation(Motion.snappy, value: configuration.isPressed)
-            .animation(Motion.snappy, value: hover)
+            .modifier(HoverLift(hover: hover, pressed: configuration.isPressed))
             .onHover { hover = $0 }
+    }
+}
+private struct HoverLift: ViewModifier {
+    let hover: Bool, pressed: Bool
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(pressed ? 0.95 : (hover ? 1.035 : 1))
+            .shadow(color: .black.opacity(hover ? 0.35 : 0), radius: 8, y: 4)
+            .animation(Motion.snappy, value: pressed)
+            .animation(Motion.snappy, value: hover)
     }
 }
 
@@ -102,7 +137,11 @@ private struct ControlsRow: View {
                 Spacer()
                 OutputPicker()
             }
-            TransportRow()
+            if MediaModel.shared.isStandIn {
+                let media = MediaModel.shared
+                Button("Open \(media.appName)", action: media.openApp).buttonStyle(ChipButtonStyle())
+                    .help("macOS only lets this be paused in \(media.appName)")
+            } else { TransportRow() }
         }
         .frame(height: 38)
     }
@@ -150,6 +189,8 @@ private struct ScrubberRow: View {
             .font(.system(size: 11, weight: .medium)).monospacedDigit().foregroundStyle(Ink.tertiary)
             .onAppear { Ticker.shared.acquire("island") }
             .onDisappear { Ticker.shared.release("island") }
+        } else if media.isStandIn {
+            Color.clear.frame(height: 14)
         } else {
             HStack(spacing: 6) {
                 Circle().fill(Color.red).frame(width: 6, height: 6)

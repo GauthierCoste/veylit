@@ -320,6 +320,45 @@ struct MediaVisualizer: View {
     }
 }
 
+/// Sound bars that turn into a pause or play button under the pointer.
+struct BarsButton<Bars: View>: View {
+    let symbol: String, label: String
+    var shown = false
+    let action: () -> Void
+    @ViewBuilder let bars: Bars
+    @State private var hover = false
+
+    var body: some View {
+        let over = hover || shown
+        Button(action: action) {
+            bars.opacity(over ? 0 : 1)
+                .overlay { Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).contentTransition(.symbolEffect(.replace.offUp)).fixedSize().opacity(over ? 1 : 0) }
+                .contentShape(Rectangle().inset(by: -IslandModel.barsMargin))
+        }
+        .buttonStyle(PressScaleStyle())
+        .onHover { hover = $0 }
+        .animation(Motion.snappy, value: over)
+        .accessibilityLabel(label)
+    }
+}
+
+/// The bars of what's playing.
+struct PlaybackBars: View {
+    @AppStorage("showMediaVisualizer") private var show = true
+    let width: CGFloat, height: CGFloat
+
+    var body: some View {
+        if show {
+            let media = MediaModel.shared, island = IslandModel.shared
+            let symbol = media.isStandIn ? "arrow.up.right" : media.playing ? "pause.fill" : "play.fill"
+            BarsButton(symbol: symbol, label: media.isStandIn ? "Open \(media.appName)" : media.playing ? "Pause" : "Play",
+                       shown: island.mode != .expanded && (island.overBars || island.keepsPaused && !media.playing), action: island.pressBars) {
+                MediaVisualizer(width: width, height: height)
+            }
+        }
+    }
+}
+
 /// Soft bars that move while audio plays, tinted with the artwork colour.
 ///
 /// Built on Core Animation rather than a SwiftUI timeline: the looping motion
@@ -455,22 +494,26 @@ extension NSImage {
         return NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
     }
 
-    /// True when two pictures are nearly the same in the middle, corners ignored.
-    func looksLike(_ other: NSImage) -> Bool {
-        func dots(_ image: NSImage) -> [UInt8]? {
+    /// True when a picture is nearly the same as an app's icon in the middle, corners ignored.
+    /// Chrome sends its logo without the margin its icon has, so the icon is also tried without it.
+    func looksLike(_ icon: NSImage) -> Bool {
+        func dots(_ image: NSImage, cropped: CGFloat = 0) -> [UInt8]? {
             var px = [UInt8](repeating: 0, count: 16 * 16 * 4)
             guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
             let ok = px.withUnsafeMutableBytes { b -> Bool in
                 guard let c = CGContext(data: b.baseAddress, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 64, space: CGColorSpaceCreateDeviceRGB(),
                                         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
-                c.interpolationQuality = .high; c.draw(cg, in: CGRect(x: 0, y: 0, width: 16, height: 16)); return true
+                c.interpolationQuality = .high; c.draw(cg, in: CGRect(x: 0, y: 0, width: 16, height: 16).insetBy(dx: -cropped, dy: -cropped)); return true
             }
             return ok ? px : nil
         }
-        guard let a = dots(self), let b = dots(other) else { return false }
-        var sum = 0
-        for y in 4..<12 { for x in 4..<12 { for c in 0..<3 { let i = (y * 16 + x) * 4 + c; sum += abs(Int(a[i]) - Int(b[i])) } } }
-        return Double(sum) / (64 * 3) < 34
+        guard let a = dots(self) else { return false }
+        return [0, 2.5].contains { margin in
+            guard let b = dots(icon, cropped: margin) else { return false }
+            var sum = 0
+            for y in 4..<12 { for x in 4..<12 { for c in 0..<3 { let i = (y * 16 + x) * 4 + c; sum += abs(Int(a[i]) - Int(b[i])) } } }
+            return Double(sum) / (64 * 3) < 34
+        }
     }
 
     func islandAccent() -> NSColor? {

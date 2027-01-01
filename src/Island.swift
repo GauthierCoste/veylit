@@ -229,7 +229,9 @@ final class IslandController {
             setFullscreenHidden(!reveal)
         }
         if nowInside != inside { inside = nowInside; pointerChanged() }
-        if inside { considerOpening(p) }
+        let pill = pillRect, overBars = inside && model.barsZone?.contains(CGPoint(x: p.x - pill.minX, y: pill.maxY - p.y)) == true
+        if model.overBars != overBars { model.overBars = overBars }
+        if overBars { intent = HoverIntent() } else if inside { considerOpening(p) }
     }
 
     private func pointerChanged() {
@@ -468,7 +470,8 @@ final class IslandController {
         // so no single window covers the whole display.) If the person hides the menu
         // bar all the time, only trust a window that truly fills the screen.
         let alwaysHidesMenuBar = UserDefaults(suiteName: UserDefaults.globalDomain)?.bool(forKey: "_HIHideMenuBar") ?? false
-        let fs = coveredFully || (!menuBarShowing && coveredTop && !alwaysHidesMenuBar)
+        // Below a notch neither clue works: the window starts under it and the menu bar still counts as there.
+        let fs = SpacesModel.isFullScreen(Self.displayID(screen)) || coveredFully || (!menuBarShowing && coveredTop && !alwaysHidesMenuBar)
         fullscreen = fs
         if P.alwaysVisible { setSpansFullscreen(true) }
         // Never hide it out from under the pointer.

@@ -39,6 +39,8 @@ final class Players {
 
     private(set) var list: [Player] = []
     private(set) var pictures: [String: NSImage] = [:]
+    /// The tracks whose picture is only their app's logo.
+    private var logos: Set<String> = []
     /// The one clicked in the list. Nobody means the one macOS follows.
     private(set) var picked: String?
 
@@ -101,18 +103,17 @@ final class Players {
     var scrolls: Bool { others.count > Self.maxRows }
 
     /// Who a sideways swipe skips: the player in the big card. Nobody, if that one can't be skipped from here.
-    var swipeTarget: Control { featured.map(control) ?? .system }
+    var swipeTarget: Control { featured.map(control) ?? (MediaModel.shared.isStandIn ? .open : .system) }
 
     func skip(_ command: SecondPlayer.Command) {
         if let featured {
             if control(featured) != .open { send(command, to: featured) }
+        } else if MediaModel.shared.isStandIn {
+            return
         } else if command == .next { MediaEngine.shared.next() } else { MediaEngine.shared.previous() }
     }
 
-    func open(_ player: Player) {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: player.app) else { return }
-        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
-    }
+    func open(_ player: Player) { PlayerOpener.shared.open(player.app, title: player.title) }
 
     func app(_ player: Player) -> (name: String, icon: NSImage?) {
         if let known = apps[player.app] { return known }
@@ -124,11 +125,14 @@ final class Players {
         return found
     }
 
+    func icon(_ player: Player) -> NSImage? { SiteIcons.shared.icon(player.app, title: player.title) ?? app(player).icon }
+
     /// What a player may show. Privacy leaves only which app it is.
     func face(_ player: Player) -> (title: String, detail: String, picture: NSImage?) {
         let name = app(player).name
         if Activities.shared.privacy { return (name, player.playing ? "Playing" : "Paused", nil) }
-        return (player.title, player.artist.isEmpty ? name : player.artist, pictures[player.track])
+        let isReplaced = logos.contains(player.track) && SiteIcons.shared.icon(player.app, title: player.title) != nil
+        return (player.title, player.artist.isEmpty ? name : player.artist, isReplaced ? nil : pictures[player.track])
     }
 
     // MARK: the helper
@@ -193,8 +197,14 @@ final class Players {
     func apply(_ update: Update) {
         let tracks = Set(update.players.map(\.track))
         let kept = pictures.merging(update.pictures) { $1 }.filter { tracks.contains($0.key) }
-        if kept != pictures { pictures = kept }
+        if kept != pictures {
+            pictures = kept
+            logos = Set(update.players.filter { player in app(player).icon.map { kept[player.track]?.looksLike($0) == true } ?? false }.map(\.track))
+        }
         guard update.players != list else { return }
+        for player in update.players where !list.contains(where: { $0.app == player.app && $0.title == player.title }) {
+            SiteIcons.shared.look(player.app, title: player.title)
+        }
         withAnimation(Motion.pick(Motion.morph)) {
             list = update.players
             if let picked, !list.contains(where: { $0.id == picked }) { self.picked = nil }
@@ -262,7 +272,7 @@ private struct PlayerRow: View {
             } else {
                 Button { players.pick(player); haptic() } label: {
                     HStack(spacing: 10) {
-                        ArtworkView(image: face.picture, appIcon: app.icon, size: 26, radius: 6)
+                        ArtworkView(image: face.picture, appIcon: players.icon(player), size: 26, radius: 6)
                         HStack(spacing: 5) {
                             Text(face.title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
                             Text(face.detail).font(.system(size: 12)).foregroundStyle(Ink.tertiary).lineLimit(1).layoutPriority(-1)
@@ -312,7 +322,7 @@ private struct OpenPlayerButton: View {
     let player: Player, size: CGFloat
     var body: some View {
         let name = Players.shared.app(player).name
-        Button { Players.shared.open(player) } label: { Image(systemName: "arrow.up.forward.app").font(.system(size: 12, weight: .semibold)) }
+        Button { Players.shared.open(player) } label: { Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold)) }
             .buttonStyle(IconButtonStyle(size: size))
             .help("Open \(name). macOS only lets it be paused there.").accessibilityLabel("Open \(name)")
     }
@@ -324,16 +334,18 @@ struct PickedPlayerCard: View {
     var body: some View {
         let players = Players.shared, compact = IslandModel.shared.compact, app = players.app(player), face = players.face(player)
         HStack(alignment: .center, spacing: 14) {
-            Button { players.open(player) } label: {
-                ArtworkView(image: face.picture, appIcon: app.icon, size: compact ? 48 : 60, radius: compact ? 11 : 13)
+            OpenPlayingButton(app: app.name, title: face.title) { players.open(player) } artwork: {
+                ArtworkView(image: face.picture, appIcon: players.icon(player), size: compact ? 48 : 60, radius: compact ? 11 : 13)
+            } detail: {
+                Text(face.detail).lineLimit(1)
             }
-            .buttonStyle(HoverLiftStyle()).help("Open \(app.name)")
-            VStack(alignment: .leading, spacing: 2) {
-                Text(face.title).font(.system(size: 15, weight: .semibold)).tracking(-0.2).lineLimit(1)
-                Text(face.detail).font(.system(size: 13)).foregroundStyle(Ink.secondary).lineLimit(1)
+            let opens = players.control(player) == .open
+            BarsButton(symbol: opens ? "arrow.up.right" : player.playing ? "pause.fill" : "play.fill",
+                       label: opens ? "Open \(app.name)" : player.playing ? "Pause \(app.name)" : "Play \(app.name)") {
+                players.send(.toggle, to: player); haptic()
+            } bars: {
+                Waveform(playing: player.playing, color: Ink.secondary).frame(width: 20, height: 16).opacity(player.playing ? 1 : 0.45)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Waveform(playing: player.playing, color: Ink.secondary).frame(width: 20, height: 16).opacity(player.playing ? 1 : 0.45)
         }
         PickedProgress(player: player)
         controls(app.name).frame(height: 38)

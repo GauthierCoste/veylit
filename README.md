@@ -68,7 +68,7 @@ The search field at the top of Settings finds the rest, and ▶ shows an effect 
 
 | | |
 |---|---|
-| **Now Playing** | Album art with the source app's badge (Spotify, Music, Chrome, VLC…), a live waveform tinted to the artwork, scrubbing, volume, and a Control Center-style output picker. Two-finger swipe to skip. Everything else that's playing is listed below: click one to bring it up. Spotify and Music can be paused right there; for other apps macOS only allows it in the app itself, so they get a button that opens them. In Settings → Now Playing, keep the bars still in browsers, hide them everywhere, or hide browser playback in the compact island. |
+| **Now Playing** | Album art with the source app's badge (Spotify, Music, Chrome, VLC…), a live waveform tinted to the artwork, scrubbing, volume, and a Control Center-style output picker. Two-finger swipe to skip. Point at the sound bars to pause without opening the island. Click the artwork or the title to go to what's playing: the app, or the very tab in Chrome and Safari. Everything else that's playing is listed below: click one to bring it up. Spotify and Music can be paused right there; for other apps macOS only allows it in the app itself, so they get a button that opens them. In Settings → Now Playing, keep the bars still in browsers, hide them everywhere, or hide browser playback in the compact island. |
 | **Today** | Your next meeting, from any calendar on your Mac (Google Calendar too), with a countdown and a one-click **Join** (Zoom, Meet, Teams, Webex), iPhone Live Activities, alarms and the latest alert, all in one place. |
 | **iPhone Live Activities** | Rides, deliveries and scores that macOS shows from your iPhone appear in the island. Shortcuts can push their own with `veylit://activity`. |
 | **AirPods & Bluetooth** | Connect your AirPods and the island shows left, right and case battery rings. Click the battery for every device, with one-click connect. |
@@ -89,7 +89,7 @@ The search field at the top of Settings finds the rest, and ▶ shows an effect 
 
 - **Springs, not timers.** Every state change is an interruptible spring. The island grows with a
   little momentum and settles back calmly. Reduce Motion swaps them for cross-fades.
-- **Peeks.** A new song or a meeting reminder briefly grows out of the island, then tucks itself away.
+- **Peeks.** A new song or a meeting reminder briefly grows out of the island, then tucks itself away. A song sits either side of the notch when the tabs do.
 - **Copy something, or bring it back with Undo,** and it shows beside the notch for two seconds with a quiet pulse
   of light: green going in, amber coming out, and blue for files left on the Shelf. Turn it off in Settings › Appearance › Light effects.
 - **Hover to open, click to keep it open,** Esc or click away to close. It opens on whatever matters
@@ -163,6 +163,8 @@ their frames with `veylit://tourframes` (see `src/TourFrame.swift`), and ffmpeg 
 | `src/Pets.swift`, `PetArt.swift` | The notch pets: how each one behaves, and how it's drawn |
 | `src/Cards.swift` | Now Playing, Today and Shelf cards |
 | `src/Players.swift`, `helper/` | Every app that's playing, as a list to pick from, and the helper that reads it |
+| `src/PlayingTab.swift`, `SiteIcon.swift` | The browser tab that's playing: opening it, and its site's icon |
+| `src/StillPlaying.swift` | A film that carries on behind a paused video in the same browser |
 | `src/Devices.swift` | AirPods and Bluetooth devices, battery rings, Devices card |
 | `src/Clipboard.swift`, `ClipboardBoard.swift` | Clipboard history, its window and keyboard handling |
 | `src/FocusTasks.swift`, `FocusViews.swift` | Tasks, the time spent on them, and the Focus card |
@@ -211,12 +213,16 @@ open "veylit://debug/snapshot?mode=expanded&tab=media&path=/tmp/island.png"
 
 Veylit runs on your Mac. Your music, calendar, clipboard history, files and devices are never uploaded.
 
-Three things do go out:
+Four things do go out:
 
 - **Link previews**, when you select a copied link in the clipboard window: Veylit visits that link to show
   the page or play a few seconds of the video, so the site sees a visit from your Mac. It uses a throwaway
   session with no cookies or sign-ins, and waits for your click on links that look private (sign-in, reset,
   invites, long codes). Turn it off in **Settings › Clipboard › Show previews of copied links**.
+- **Site icons**, when something plays in Chrome or Safari and macOS already lets Veylit control that browser
+  (it asks the first time you click a song): Veylit finds the tab by its title, then asks the site's home page
+  for its icon, without cookies. The page you're on is never sent, and private tabs in Chrome are skipped.
+  Safari doesn't say which tabs are private.
 - **Update check**, once a day: a plain request to GitHub's public API for the latest release.
 - **Anonymous count**, at most once a day: so we know how many Macs actually run Veylit. It sends
   a random install ID (hashed on your Mac, hashed again by the receiver), the event (`firstLaunch`,

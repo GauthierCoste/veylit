@@ -182,9 +182,14 @@ final class IslandModel {
 
     /// Floating hangs below the notch, so its header is always in one row.
     var meetsNotch: Bool { geometry.hasNotch && style != .floating }
+    private var usesNotchSides: Bool { meetsNotch && !headerBelowNotch }
+    /// A new song follows the tabs. A notice needs the room below, so it wins when both arrive together.
+    var songAroundNotch: Bool { usesNotchSides && displayMode == .peek && peek == .track && LiveCenter.shared.visible == nil }
+    static let songTitleHeight: CGFloat = 24
+    static func songCover(in height: CGFloat) -> CGFloat { height - 18 }
     /// Room for the header on each side of the notch. Both sides match, because the island is centred on it.
     var headerSide: CGFloat? {
-        guard meetsNotch, !headerBelowNotch else { return nil }
+        guard usesNotchSides else { return nil }
         return max(tabsWidth(Self.tabWidths.lowerBound), toolsWidth)
     }
     func tabsWidth(_ tab: CGFloat) -> CGFloat { CGFloat(IslandTab.bar.count) * (tab + 2) + 2 + nameWidth }
@@ -237,7 +242,7 @@ final class IslandModel {
         if DropModel.shared.activeTransfer != nil || DropModel.shared.link != nil { return .drop }
         if LiveCenter.shared.activities.first != nil { return .activity }
         if a.hasTimer { return .timer }
-        if showsTrackInIsland && MediaModel.shared.active && MediaModel.shared.playing { return .media }
+        if showsTrackInIsland && MediaModel.shared.active && (MediaModel.shared.playing || keepsPaused) { return .media }
         if P.idleMeeting && CalendarModel.shared.minutesAway != nil { return .meeting }
         if modules.contains(.notes) && a.taskPinned && !a.task.isEmpty { return .task }
         if !a.files.isEmpty { return .shelf }
@@ -341,6 +346,9 @@ final class IslandModel {
         case .compact:
             let w = restingBaseWidth + restingWing(for: compactKind) * 2
             return CGSize(width: w + f * 2, height: restHeight + PetStage.shared.floor)
+        case .peek where songAroundNotch:
+            let height = g.barHeight + Self.songTitleHeight
+            return CGSize(width: g.notchWidth + (Self.songCover(in: height) + Space.m * 2) * 2 + f * 2, height: height)
         case .peek:
             let top = style == .floating ? 0 : g.barHeight
             return CGSize(width: (compact ? max(g.baseWidth + 120, 320) : max(g.baseWidth + 160, 372)) + f * 2, height: top + 60)
@@ -416,6 +424,49 @@ final class IslandModel {
         echoWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.echoSeconds, execute: work)
         return true
+    }
+
+    // MARK: the sound bars, as a button
+
+    /// The pointer is on the sound bars of the closed island, where it doesn't open it.
+    var overBars = false {
+        didSet { if oldValue != overBars, keepsPaused { overBars ? keepWork?.cancel() : letGoSoon() } }
+    }
+    /// Paused from the closed island, so it stays there long enough to be played again.
+    private(set) var keepsPaused = false
+    @ObservationIgnored private var keepWork: DispatchWorkItem?
+    static var keepSeconds = 5.0
+    static let barsMargin: CGFloat = 13
+
+    /// Where the sound bars answer the pointer, from the island's top left corner.
+    var barsZone: CGRect? {
+        guard P.bool("showMediaVisualizer", true) else { return nil }
+        let island = touchSize, bars: CGSize, trailing: CGFloat, middle: CGFloat
+        switch displayMode {
+        case .compact where compactKind == .media:
+            bars = CGSize(width: 16, height: 12); trailing = restingPadding; middle = island.height / 2
+        case .peek where peek == .track && LiveCenter.shared.visible == nil:
+            bars = CGSize(width: 20, height: 16); trailing = Space.xl; middle = songAroundNotch ? island.height / 2 : island.height - 30
+        default: return nil
+        }
+        return CGRect(x: island.width - flare - trailing - bars.width, y: middle - bars.height / 2, width: bars.width, height: bars.height)
+            .insetBy(dx: -Self.barsMargin, dy: -Self.barsMargin)
+    }
+
+    func pressBars() {
+        let media = MediaModel.shared
+        guard !media.isStandIn else { return media.openApp() }
+        if mode != .expanded {
+            keepsPaused = true
+            if !overBars { letGoSoon() }
+        }
+        MediaEngine.shared.toggle(); haptic()
+    }
+
+    private func letGoSoon() {
+        let work = DispatchWorkItem { withAnimation(Motion.pick(Motion.morph)) { IslandModel.shared.keepsPaused = false } }
+        keepWork?.cancel(); keepWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.keepSeconds, execute: work)
     }
 
     func showPeek(_ kind: PeekKind, seconds: Double = 3.2) {
@@ -502,8 +553,21 @@ final class MediaModel {
     var supportsSkip15 = false
     var error: String?
     var trackKey = ""
+    /// Shown in place of what macOS announces (StillPlaying.swift), so the playback buttons can't reach it.
+    var isStandIn = false
+
+    func standIn(_ track: StillPlaying.Track) {
+        withAnimation(Motion.pick(Motion.morph)) {
+            isStandIn = true
+            title = track.title; artist = track.artist; album = ""
+            artwork = track.artwork; artworkIsIcon = track.artworkIsIcon
+            duration = 0; elapsedBase = 0; rate = 0
+            playing = true
+        }
+    }
 
     func clear() {
+        StillPlaying.shared.stop(); isStandIn = false
         withAnimation(Motion.pick(Motion.morph)) { active = false; playing = false }
         title = ""; artist = ""; album = ""; bundleID = ""; appName = "Media"; appIcon = nil; artwork = nil
         duration = 0; elapsedBase = 0; rate = 0; trackKey = ""; error = nil
@@ -525,9 +589,10 @@ final class MediaModel {
         "com.kagi.kagimacos", "com.duckduckgo.macos.browser"
     ]
 
-    var isBrowser: Bool {
+    var isBrowser: Bool { Self.isBrowser(bundleID) }
+    static func isBrowser(_ bundleID: String) -> Bool {
         let id = bundleID.lowercased()
-        return Self.browserIDs.contains { id == $0 || id.hasPrefix($0 + ".") }
+        return browserIDs.contains { id == $0 || id.hasPrefix($0 + ".") }
     }
 
     func elapsed(at date: Date = Date()) -> Double {
@@ -541,11 +606,13 @@ final class MediaModel {
         MediaEngine.shared.seek(to: seconds)
     }
 
-    func openApp() {
-        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
-            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
-        }
-    }
+    func openApp() { PlayerOpener.shared.open(bundleID, title: title) }
+
+    private var siteIcon: NSImage? { SiteIcons.shared.icon(bundleID, title: title) }
+    /// The site's icon when it's known, or else the app's.
+    var icon: NSImage? { siteIcon ?? appIcon }
+    /// The artwork, unless it's only the browser's logo and the site's icon can stand in.
+    var picture: NSImage? { artworkIsIcon && siteIcon != nil ? nil : artwork }
 
     var displayTitle: String { title.isEmpty ? "Now Playing" : title }
     var displayArtist: String { artist.isEmpty ? appName : artist }
