@@ -105,17 +105,17 @@ struct MediaPane: View {
     @AppStorage("stillBrowserVisualizer") private var stillInBrowsers = false
     var body: some View {
         @Bindable var island = IslandModel.shared
-        let media = MediaModel.shared
+        let media = MediaModel.shared, on = island.modules.contains(.media)
         SettingsForm {
             Section { PaneHeader(pane: .media, detail: "Works with Music, Spotify, Podcasts, browsers and most players. The island shows which app is playing.") }
             Section { IslandSwitch(pane: .media) } footer: { Caption("The volume slider and sound output are in this tab too.") }
+            Section {
+                SettingToggle("Show sound bars", plays: .bars, enabled: on, isOn: $showVisualizer)
+                SettingToggle("Keep them still for browser sound", enabled: on && showVisualizer, isOn: $stillInBrowsers)
+            } header: { GroupTitle("Sound bars") } footer: {
+                Caption("The browser setting includes YouTube and music sites. Hiding the bars keeps artwork and playback controls visible.")
+            }
             Group {
-                Section {
-                    SettingToggle("Show sound bars", isOn: $showVisualizer)
-                    SettingToggle("Keep them still for browser sound", isOn: $stillInBrowsers).disabled(!showVisualizer)
-                } header: { GroupTitle("Sound bars") } footer: {
-                    Caption("The browser setting includes YouTube and music sites. Hiding the bars keeps artwork and playback controls visible.")
-                }
                 Section {
                     SettingToggle("Hide browser videos and music when the island is closed", isOn: $island.hideBrowserPlayback)
                 } header: { GroupTitle("Browsers") } footer: {
@@ -126,7 +126,7 @@ struct MediaPane: View {
                     Button("Reconnect") { MediaEngine.shared.retry() }.setting("Reconnect")
                 } header: { GroupTitle("Connection") }
             }
-            .disabled(!island.modules.contains(.media))
+            .disabled(!on)
             Section {
                 PaneLink("New song", .alerts, at: "Music and meetings")
                 PaneLink("Lock screen", .privacy, at: "Lock screen")

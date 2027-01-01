@@ -33,11 +33,10 @@ struct PrivacyPane: View {
                 Caption("Screen sharing is detected for macOS Screen Sharing and Zoom, Webex and Teams screen shares. Browser-based sharing may not be detected — use ⌃⌥P.")
             }
             Section {
-                SettingToggle("Show Veylit on the lock screen", detail: "What's playing, or your focus timer or alarm, without unlocking.", isOn: $lockCards)
+                SettingToggle("Show Veylit on the lock screen", detail: "What's playing, or your focus timer or alarm, without unlocking.", plays: .lockScreen, isOn: $lockCards)
                     .onChange(of: lockCards) { _, _ in lock.reconcile() }
                 SettingToggle("Show song titles", isOn: $lockTitles).disabled(!lockCards)
                 LabeledContent("Status") { Text(lock.status) }
-                Button("Preview on the desktop") { lock.preview() }
             } header: { GroupTitle("Lock screen") } footer: {
                 Caption("Uses a private macOS window layer, so a future update could turn it off. Veylit never touches your password or sign-in.")
             }

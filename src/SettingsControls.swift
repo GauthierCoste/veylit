@@ -15,7 +15,7 @@ struct GesturesPane: View {
                 }
                 .setting("Open the island by")
                 SettingToggle("Swipe with two fingers", detail: "Skip songs, open, close", isOn: $gestures)
-                SettingToggle("Trackpad vibration", isOn: $haptics)
+                SettingToggle("Trackpad vibration", plays: .vibration, isOn: $haptics)
             } header: { GroupTitle("Mouse and trackpad") }
             Section {
                 shortcut("Open or close the island", "⌃⌥Space")
@@ -45,10 +45,10 @@ struct AlertsPane: View {
         let live = LiveCenter.shared, modules = IslandModel.shared.modules
         SettingsForm {
             Section {
-                SettingToggle("Volume", isOn: $volume)
-                SettingToggle("Display brightness", isOn: $brightness)
-                SettingToggle("Charging", isOn: $battery)
-                SettingToggle("Headphones and devices connecting", detail: "With their battery. Click the battery in the island for all your devices.", isOn: $devices)
+                SettingToggle("Volume", plays: .volume, isOn: $volume)
+                SettingToggle("Display brightness", plays: .brightness, isOn: $brightness)
+                SettingToggle("Charging", plays: .battery, isOn: $battery)
+                SettingToggle("Headphones and devices connecting", detail: "With their battery. Click the battery in the island for all your devices.", plays: .device, isOn: $devices)
                     .onChange(of: devices) { _, on in if on { BluetoothEngine.shared.start() } }
                 ConnectedDevices()
                 PaneLink("Light effects", .appearance, at: "Light effects")
@@ -56,10 +56,8 @@ struct AlertsPane: View {
                 Caption("These appear alongside macOS's own indicators; Veylit doesn't replace them.")
             }
             Section {
-                SettingToggle("New song", detail: modules.contains(.media) ? nil : "Needs the Now Playing tab.", isOn: $song)
-                    .disabled(!modules.contains(.media))
-                SettingToggle("Next meeting, half an hour before", detail: modules.contains(.today) ? nil : "Needs the Today tab.", isOn: $meeting)
-                    .disabled(!modules.contains(.today))
+                SettingToggle("New song", detail: modules.contains(.media) ? nil : "Needs the Now Playing tab.", plays: .song, enabled: modules.contains(.media), isOn: $song)
+                SettingToggle("Next meeting, half an hour before", detail: modules.contains(.today) ? nil : "Needs the Today tab.", plays: .meeting, enabled: modules.contains(.today), isOn: $meeting)
             } header: { GroupTitle("Music and meetings") }
             Section {
                 LabeledContent("macOS notifications") { Text(live.permission).lineLimit(2) }

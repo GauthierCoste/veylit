@@ -45,7 +45,10 @@ enum Ink {
 }
 
 func haptic(_ pattern: NSHapticFeedbackManager.FeedbackPattern = .alignment) {
-    guard P.haptics else { return }
+    if P.haptics { vibrate(pattern) }
+}
+
+func vibrate(_ pattern: NSHapticFeedbackManager.FeedbackPattern = .alignment) {
     NSHapticFeedbackManager.defaultPerformer.perform(pattern, performanceTime: .now)
 }
 

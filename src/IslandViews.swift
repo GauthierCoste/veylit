@@ -162,6 +162,8 @@ struct CompactContent: View {
         case .alarm:
             Image(systemName: "alarm.fill").font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.alarm)
                 .symbolEffect(.pulse, options: .repeating)
+        case .sample:
+            SampleLeading(sample: IslandModel.shared.sample).transition(pop)
         case .drop:
             DropCompactLeading().transition(pop)
         case .meeting:
@@ -214,6 +216,8 @@ struct CompactContent: View {
                     Image(systemName: "checkmark").font(.system(size: 9.5, weight: .bold))
                 }.buttonStyle(IconButtonStyle(size: 18)).help("Done")
             }
+        case .sample:
+            SampleTrailing(sample: model.sample).transition(pop)
         case .drop:
             DropCompactTrailing().transition(pop)
         case .meeting:
@@ -304,7 +308,9 @@ struct PeekContent: View {
             Group {
                 if model.peek == .privacy { PrivacyPeekRow() }
                 else if let notice = LiveCenter.shared.visible { NoticeRow(notice: notice) }
-                else if model.peek == .device { DevicePeekRow() }
+                else if model.peek == .device { DevicePeekRow(device: DevicesModel.shared.lastConnected) }
+                else if model.peek == .sampleDevice { DevicePeekRow(device: .sample) }
+                else if model.peek == .sampleSong { SampleSongRow() }
                 else if model.peek == .activity, let a = LiveCenter.shared.activities.first { ActivityRow(activity: a, compact: true) }
                 else if model.peek == .shelf { ShelfPeekRow() }
                 else if model.peek == .drop { DropPeekRow() }

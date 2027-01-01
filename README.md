@@ -63,7 +63,7 @@ those, download the latest version once by hand.
 
 A new install starts simple: Focus, Clipboard, Shelf and Undo. **Now Playing**, **Today**, **Drop** and
 **Notes** are a switch away in **Settings › Tabs**, where you can also hide any tab or drag it to another place.
-The search field at the top of Settings finds the rest. Updating keeps what you had, and
+The search field at the top of Settings finds the rest, and ▶ shows an effect before you choose it. Updating keeps what you had, and
 **Settings › General › Reset Settings** goes back to the simple island without touching what you've saved.
 
 | | |
@@ -188,6 +188,7 @@ their frames with `veylit://tourframes` (see `src/TourFrame.swift`), and ffmpeg 
 | `src/DropViews.swift` | Drop: island card, drag targets, compact progress, settings |
 | `src/Settings.swift` | Settings window, its sections, and the parts its pages share |
 | `src/SettingsGeneral.swift`, `SettingsAppearance.swift`, `SettingsControls.swift`, `SettingsPrivacy.swift` | The pages of each section |
+| `src/Previews.swift` | The ▶ beside a setting, and its made-up examples |
 | `src/SettingsSearch.swift` | Every setting by name, and the search in the sidebar |
 | `src/SettingsTabs.swift`, `SettingsTabPages.swift` | Show, hide and move the tabs, and each tab's own page |
 | `src/Tabs.swift` | Which tabs the island shows, and in what order |

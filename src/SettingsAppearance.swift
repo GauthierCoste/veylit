@@ -67,25 +67,18 @@ private struct LightSection: View {
         Section {
             SettingToggle("Show light effects on the screen", isOn: $light)
                 .onChange(of: light) { _, on in if on { LivingLight.shared.prepare() } else { LivingLight.shared.finish() } }
-            Group {
-                SettingToggle("When you plug in or unplug", isOn: $power)
-                SettingToggle("Also on the lock screen", isOn: $locked).disabled(!power)
-                SettingToggle("Even if the screen is off", detail: "Lights it up to show the effect, then turns it off again.", isOn: $dark).disabled(!power || !locked)
-                SettingToggle("When your Mac wakes or unlocks", isOn: $wake)
-                Picker("Wake animation", selection: $wakeStyle) {
-                    ForEach(WakeStyle.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) }
-                    Divider()
-                    Text("Take turns").tag("rotate")
-                }
-                .setting("Wake animation").disabled(!wake)
-                SettingToggle("When headphones connect or the battery is low", isOn: $moments)
-                SettingToggle("When you copy, undo or use the Shelf", isOn: $copies)
-                HStack {
-                    Button("Preview charging") { LivingLight.shared.previewPower() }.disabled(!power)
-                    Button("Preview waking") { LivingLight.shared.previewWake() }.disabled(!wake)
-                }
+            SettingToggle("When you plug in or unplug", plays: .power, enabled: light, isOn: $power)
+            SettingToggle("Also on the lock screen", enabled: light && power, isOn: $locked)
+            SettingToggle("Even if the screen is off", detail: "Lights it up to show the effect, then turns it off again.", enabled: light && power && locked, isOn: $dark)
+            SettingToggle("When your Mac wakes or unlocks", plays: .wake, enabled: light, isOn: $wake)
+            Picker("Wake animation", selection: $wakeStyle) {
+                ForEach(WakeStyle.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) }
+                Divider()
+                Text("Take turns").tag("rotate")
             }
-            .disabled(!light)
+            .setting("Wake animation").disabled(!light || !wake)
+            SettingToggle("When headphones connect or the battery is low", plays: .moment, enabled: light, isOn: $moments)
+            SettingToggle("When you copy, undo or use the Shelf", plays: .copies, enabled: light, isOn: $copies)
         } header: { GroupTitle("Light effects") } footer: {
             Caption("Light runs from your charger into the island, and the dark clears when you come back. Charging stays out of full-screen apps. Reduce Motion swaps both for a soft glow.")
         }

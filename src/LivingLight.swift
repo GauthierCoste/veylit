@@ -386,6 +386,7 @@ final class LivingLight: NSObject {
     private(set) var frames = 0
     private var run = 0
     private var onArrival: (@MainActor () -> Void)?
+    private var pendingPreview: (@MainActor () -> Void)?
     private var awake: NSObjectProtocol?
     private var lastPulse = Date.distantPast
     private var startWidth: Float = 0
@@ -395,12 +396,26 @@ final class LivingLight: NSObject {
     static var gentle: Bool { Motion.reduceMotion }
 
     /// Compiles the shader off the main thread so the first reaction is instant.
-    func prepare() {
-        guard P.livingLight, renderer == nil, !preparing else { return }
+    func prepare() { if P.livingLight { makeRenderer() } }
+
+    /// A preview plays even with the light off, when nothing was prepared at launch.
+    private func whenReady(_ play: @escaping @MainActor () -> Void) {
+        if renderer != nil { return play() }
+        pendingPreview = play
+        makeRenderer()
+    }
+
+    private func makeRenderer() {
+        guard renderer == nil, !preparing else { return }
         preparing = true
         DispatchQueue.global(qos: .utility).async {
             let r = LightRenderer()
-            DispatchQueue.main.async { MainActor.assumeIsolated { LivingLight.shared.renderer = r; LivingLight.shared.preparing = false } }
+            DispatchQueue.main.async { MainActor.assumeIsolated {
+                let light = LivingLight.shared
+                light.renderer = r; light.preparing = false
+                if r != nil { light.pendingPreview?() }
+                light.pendingPreview = nil
+            } }
         }
     }
 
@@ -571,17 +586,23 @@ final class LivingLight: NSObject {
         return WakeStyle.allCases[abs(turn) % WakeStyle.allCases.count]
     }
 
+    func preview(_ reaction: LightScore.Reaction) { whenReady { LivingLight.shared.play(reaction) } }
+
     func previewPower() {
-        guard renderer != nil else { prepare(); return }
-        if Self.gentle { play(.glow(warm: false)); return }
+        if Self.gentle { return preview(.glow(warm: false)) }
+        whenReady { LivingLight.shared.playPower() }
+    }
+
+    private func playPower() {
         guard play(.plugIn) else { return }
         let level = Double(SystemModel.shared.batteryLevel) / 100
         onArrival = { IslandModel.shared.showHUD(.battery, value: level, charging: true, seconds: 2) }
     }
 
     /// Dims the screen first, so it looks as it will on wake.
-    func previewWake() {
-        guard renderer != nil else { prepare(); return }
+    func previewWake() { whenReady { LivingLight.shared.dimThenWake() } }
+
+    private func dimThenWake() {
         guard !Self.gentle, coveredAt == nil, let c = IslandController.shared else { return }
         finish()
         let p = makePanel(on: c.lightScreen)
@@ -593,7 +614,8 @@ final class LivingLight: NSObject {
                 let light = LivingLight.shared
                 guard light.panel === p, light.coveredAt == nil else { return }
                 p.alphaValue = 1
-                if !light.play(.wake(light.nextWake())) { light.finish() }
+                let style = WakeStyle(rawValue: P.wakeStyle) ?? WakeStyle.allCases.randomElement()!   // leaves the turns as they were
+                if !light.play(.wake(style)) { light.finish() }
             }
         }
     }

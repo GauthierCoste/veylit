@@ -100,8 +100,8 @@ enum IslandTab: String, CaseIterable, Identifiable {
 
 enum IslandMode: Equatable { case compact, peek, expanded }
 enum HUDKind: Equatable { case volume, brightness, battery }
-enum PeekKind: Equatable { case track, shelf, device, privacy, activity, drop }
-enum CompactKind: Equatable { case idle, privacy, alarm, hud, echo, drop, activity, timer, media, meeting, task, shelf }
+enum PeekKind: Equatable { case track, shelf, device, privacy, activity, drop, sampleSong, sampleDevice }
+enum CompactKind: Equatable { case idle, privacy, alarm, hud, sample, echo, drop, activity, timer, media, meeting, task, shelf }
 /// What just went into the island, or came back out of it.
 enum IslandEcho: Equatable {
     case copied(ClipItem), undone(RecentAction)
@@ -197,6 +197,7 @@ final class IslandModel {
     var hudCharging = false
     private(set) var echo: IslandEcho?
     var peek: PeekKind?
+    private(set) var sample: IslandSample?
     var dropTargeted = false
     var dragZone: DragZone = .drop
     var nudge: CGFloat = 0           // horizontal swipe feedback
@@ -209,6 +210,7 @@ final class IslandModel {
     @ObservationIgnored private var hudWork: DispatchWorkItem?
     @ObservationIgnored private var echoWork: DispatchWorkItem?
     @ObservationIgnored private var peekWork: DispatchWorkItem?
+    @ObservationIgnored private var sampleWork: DispatchWorkItem?
 
     var flare: CGFloat { style == .floating ? 0 : 7 }
 
@@ -230,6 +232,7 @@ final class IslandModel {
         if a.privacy { return .privacy }
         if LiveCenter.shared.alarmRinging { return .alarm }
         if hud != nil { return .hud }
+        if sample != nil { return .sample }
         if echo != nil { return .echo }
         if DropModel.shared.activeTransfer != nil || DropModel.shared.link != nil { return .drop }
         if LiveCenter.shared.activities.first != nil { return .activity }
@@ -245,7 +248,7 @@ final class IslandModel {
     func showsShelf(for kind: CompactKind) -> Bool {
         switch kind {
         case .shelf, .timer, .media, .activity, .meeting: return !Activities.shared.files.isEmpty
-        case .idle, .privacy, .alarm, .hud, .echo, .drop, .task: return false
+        case .idle, .privacy, .alarm, .hud, .sample, .echo, .drop, .task: return false
         }
     }
     static let shelfIcons = 3
@@ -279,7 +282,7 @@ final class IslandModel {
         case .idle: return PetStage.shared.needsWings ? PetStage.wing : 0
         case .privacy: return geometry.hasNotch ? 30 : 0
         case .media, .shelf, .echo: return 36
-        case .meeting: return 52
+        case .meeting, .sample: return 52
         case .alarm: return 42
         case .hud: return 60
         case .timer, .drop: return 58
@@ -427,6 +430,21 @@ final class IslandModel {
     }
 
     func clearPeek() { peekWork?.cancel(); peek = nil }
+
+    func showSample(_ new: IslandSample) {
+        guard mode != .expanded, !Activities.shared.privacy else { return }
+        withAnimation(Motion.pick(Motion.grow)) { sample = new }
+        let work = DispatchWorkItem { withAnimation(Motion.pick(Motion.shrink)) { IslandModel.shared.sample = nil } }
+        sampleWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.2, execute: work)
+    }
+
+    /// Makes room for the next preview.
+    func clearPreviews() {
+        sampleWork?.cancel(); hudWork?.cancel()
+        sample = nil; hud = nil
+        clearPeek()
+    }
 
     func select(_ newTab: IslandTab, picked: Bool = true) {
         guard newTab != tab, newTab.available else { return }

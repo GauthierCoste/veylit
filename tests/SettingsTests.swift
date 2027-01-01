@@ -1,4 +1,4 @@
-// Settings: every one can be found, and a result leads to a row that exists.
+// Settings: every one can be found, a result leads to a row that exists, and ▶ changes nothing.
 import Foundation
 
 var failed = 0
@@ -34,6 +34,28 @@ MainActor.assumeIsolated {
     }
     check("a title comes before other words", Setting.find("volume").first?.title == "Volume")
     check("nothing typed or nothing found", Setting.find("  ").isEmpty && Setting.find("zzz").isEmpty)
+
+    // ▶
+    SystemModel.shared.hasBattery = false; check("no battery, no ▶ for it", !EffectPreview.battery.available); SystemModel.shared.hasBattery = true
+    let island = IslandModel.shared, activities = Activities.shared
+    let samples: [(EffectPreview, IslandMode, CompactKind?)] = [(.song, .peek, nil), (.device, .peek, nil), (.meeting, .compact, .sample), (.bars, .compact, .sample), (.volume, .compact, .hud), (.battery, .compact, .hud)]
+    for key in ["trackPeek", "bluetoothCards", "idleMeeting", "showMediaVisualizer", "hudVolume", "hudBattery", "livingLight"] { P.set(false, key) }
+    let before = P.defaults.persistentDomain(forName: ProcessInfo.processInfo.processName) as NSDictionary?
+    for (effect, mode, kind) in samples {
+        effect.play()
+        check("▶ \(effect) shows, even switched off", island.displayMode == mode && (kind == nil || island.compactKind == kind))
+    }
+    check("the last ▶ replaces the others", island.sample == nil && island.peek == nil && island.hud == .battery)
+    EffectPreview.song.play()
+    check("made-up examples go in no list", DevicesModel.shared.devices.isEmpty && DevicesModel.shared.lastConnected == nil && MediaModel.shared.title.isEmpty)
+    check("▶ changes no setting", before != nil && before == P.defaults.persistentDomain(forName: ProcessInfo.processInfo.processName) as NSDictionary?)
+    RunLoop.main.run(until: Date().addingTimeInterval(3.6))
+    check("and goes away by itself", island.sample == nil && island.displayMode == .compact && island.compactKind == .idle)
+    activities.privacy = true
+    check("Privacy greys out what the island would show", !EffectPreview.song.available && !EffectPreview.volume.available && EffectPreview.power.available && EffectPreview.vibration.available)
+    EffectPreview.song.play(); EffectPreview.meeting.play(); check("and keeps it hidden", island.peek == nil && island.sample == nil)
+    activities.privacy = false
+
     Preferences.forget()
     print(failed == 0 ? "All settings checks passed." : "\(failed) failed."); exit(failed == 0 ? 0 : 1)
 }

@@ -213,10 +213,20 @@ struct Caption: View {
 struct SettingToggle: View {
     let title: String
     var detail: String?
+    /// What ▶ shows. Grey out the switch with `enabled`, which leaves ▶ alone.
+    var plays: EffectPreview?
+    var enabled = true
     @Binding var isOn: Bool
-    init(_ title: String, detail: String? = nil, isOn: Binding<Bool>) { self.title = title; self.detail = detail; _isOn = isOn }
+    init(_ title: String, detail: String? = nil, plays: EffectPreview? = nil, enabled: Bool = true, isOn: Binding<Bool>) {
+        self.title = title; self.detail = detail; self.plays = plays; self.enabled = enabled; _isOn = isOn
+    }
     var body: some View {
-        Toggle(isOn: $isOn) {
+        LabeledContent {
+            HStack(spacing: 8) {
+                if let plays { PreviewButton(effect: plays, name: title) }
+                Toggle(title, isOn: $isOn).labelsHidden().toggleStyle(.switch).controlSize(.mini).disabled(!enabled)
+            }
+        } label: {
             Text(title)
             if let detail { Text(detail) }
         }
