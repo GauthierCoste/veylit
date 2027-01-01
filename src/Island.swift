@@ -466,7 +466,8 @@ final class IslandController {
         // so no single window covers the whole display.) If the person hides the menu
         // bar all the time, only trust a window that truly fills the screen.
         let alwaysHidesMenuBar = UserDefaults(suiteName: UserDefaults.globalDomain)?.bool(forKey: "_HIHideMenuBar") ?? false
-        let fs = coveredFully || (!menuBarShowing && coveredTop && !alwaysHidesMenuBar)
+        // Below a notch neither clue works: the window starts under it and the menu bar still counts as there.
+        let fs = SpacesModel.isFullScreen(Self.displayID(screen)) || coveredFully || (!menuBarShowing && coveredTop && !alwaysHidesMenuBar)
         fullscreen = fs
         if P.alwaysVisible { setSpansFullscreen(true) }
         // Never hide it out from under the pointer.
