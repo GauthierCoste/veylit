@@ -40,7 +40,7 @@ struct MediaCard: View {
                 // Artwork, then title and artist held together as one unit.
                 HStack(alignment: .center, spacing: 14) {
                     OpenPlayingButton(app: media.appName, title: media.displayTitle, action: media.openApp) {
-                        ArtworkView(image: media.artwork, appIcon: media.appIcon, size: compact ? 48 : 60, radius: compact ? 11 : 13, badge: !media.artworkIsIcon, glow: !media.artworkIsIcon)
+                        ArtworkView(image: media.picture, appIcon: media.icon, size: compact ? 48 : 60, radius: compact ? 11 : 13, badge: !media.artworkIsIcon, glow: !media.artworkIsIcon)
                     } detail: {
                         HStack(spacing: 5) {
                             Text(media.displayArtist).lineLimit(1).truncationMode(.tail)

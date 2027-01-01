@@ -519,6 +519,12 @@ final class MediaModel {
 
     func openApp() { PlayerOpener.shared.open(bundleID, title: title) }
 
+    private var siteIcon: NSImage? { SiteIcons.shared.icon(bundleID, title: title) }
+    /// The site's icon when it's known, or else the app's.
+    var icon: NSImage? { siteIcon ?? appIcon }
+    /// The artwork, unless it's only the browser's logo and the site's icon can stand in.
+    var picture: NSImage? { artworkIsIcon && siteIcon != nil ? nil : artwork }
+
     var displayTitle: String { title.isEmpty ? "Now Playing" : title }
     var displayArtist: String { artist.isEmpty ? appName : artist }
 }

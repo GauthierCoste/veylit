@@ -162,6 +162,7 @@ their frames with `veylit://tourframes` (see `src/TourFrame.swift`), and ffmpeg 
 | `src/Pets.swift`, `PetArt.swift` | The notch pets: how each one behaves, and how it's drawn |
 | `src/Cards.swift` | Now Playing, Today and Shelf cards |
 | `src/Players.swift`, `helper/` | Every app that's playing, as a list to pick from, and the helper that reads it |
+| `src/PlayingTab.swift`, `SiteIcon.swift` | The browser tab that's playing: opening it, and its site's icon |
 | `src/Devices.swift` | AirPods and Bluetooth devices, battery rings, Devices card |
 | `src/Clipboard.swift`, `ClipboardBoard.swift` | Clipboard history, its window and keyboard handling |
 | `src/FocusTasks.swift`, `FocusViews.swift` | Tasks, the time spent on them, and the Focus card |
@@ -205,12 +206,16 @@ open "veylit://debug/snapshot?mode=expanded&tab=media&path=/tmp/island.png"
 
 Veylit runs on your Mac. Your music, calendar, clipboard history, files and devices are never uploaded.
 
-Three things do go out:
+Four things do go out:
 
 - **Link previews**, when you select a copied link in the clipboard window: Veylit visits that link to show
   the page or play a few seconds of the video, so the site sees a visit from your Mac. It uses a throwaway
   session with no cookies or sign-ins, and waits for your click on links that look private (sign-in, reset,
   invites, long codes). Turn it off in **Settings › Clipboard › Preview copied links**.
+- **Site icons**, when something plays in Chrome or Safari and macOS already lets Veylit control that browser
+  (it asks the first time you click a song): Veylit finds the tab by its title, then asks the site's home page
+  for its icon, without cookies. The page you're on is never sent, and private tabs in Chrome are skipped.
+  Safari doesn't say which tabs are private.
 - **Update check**, once a day: a plain request to GitHub's public API for the latest release.
 - **Anonymous count**, at most once a day: so we know how many Macs actually run Veylit. It sends
   a random install ID (hashed on your Mac, hashed again by the receiver), the event (`firstLaunch`,

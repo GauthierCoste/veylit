@@ -39,6 +39,8 @@ final class Players {
 
     private(set) var list: [Player] = []
     private(set) var pictures: [String: NSImage] = [:]
+    /// The tracks whose picture is only their app's logo.
+    private var logos: Set<String> = []
     /// The one clicked in the list. Nobody means the one macOS follows.
     private(set) var picked: String?
 
@@ -121,11 +123,14 @@ final class Players {
         return found
     }
 
+    func icon(_ player: Player) -> NSImage? { SiteIcons.shared.icon(player.app, title: player.title) ?? app(player).icon }
+
     /// What a player may show. Privacy leaves only which app it is.
     func face(_ player: Player) -> (title: String, detail: String, picture: NSImage?) {
         let name = app(player).name
         if Activities.shared.privacy { return (name, player.playing ? "Playing" : "Paused", nil) }
-        return (player.title, player.artist.isEmpty ? name : player.artist, pictures[player.track])
+        let isReplaced = logos.contains(player.track) && SiteIcons.shared.icon(player.app, title: player.title) != nil
+        return (player.title, player.artist.isEmpty ? name : player.artist, isReplaced ? nil : pictures[player.track])
     }
 
     // MARK: the helper
@@ -190,8 +195,14 @@ final class Players {
     func apply(_ update: Update) {
         let tracks = Set(update.players.map(\.track))
         let kept = pictures.merging(update.pictures) { $1 }.filter { tracks.contains($0.key) }
-        if kept != pictures { pictures = kept }
+        if kept != pictures {
+            pictures = kept
+            logos = Set(update.players.filter { player in app(player).icon.map { kept[player.track]?.looksLike($0) == true } ?? false }.map(\.track))
+        }
         guard update.players != list else { return }
+        for player in update.players where !list.contains(where: { $0.app == player.app && $0.title == player.title }) {
+            SiteIcons.shared.look(player.app, title: player.title)
+        }
         withAnimation(Motion.pick(Motion.morph)) {
             list = update.players
             if let picked, !list.contains(where: { $0.id == picked }) { self.picked = nil }
@@ -259,7 +270,7 @@ private struct PlayerRow: View {
             } else {
                 Button { players.pick(player); haptic() } label: {
                     HStack(spacing: 10) {
-                        ArtworkView(image: face.picture, appIcon: app.icon, size: 26, radius: 6)
+                        ArtworkView(image: face.picture, appIcon: players.icon(player), size: 26, radius: 6)
                         HStack(spacing: 5) {
                             Text(face.title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
                             Text(face.detail).font(.system(size: 12)).foregroundStyle(Ink.tertiary).lineLimit(1).layoutPriority(-1)
@@ -322,7 +333,7 @@ struct PickedPlayerCard: View {
         let players = Players.shared, compact = IslandModel.shared.compact, app = players.app(player), face = players.face(player)
         HStack(alignment: .center, spacing: 14) {
             OpenPlayingButton(app: app.name, title: face.title) { players.open(player) } artwork: {
-                ArtworkView(image: face.picture, appIcon: app.icon, size: compact ? 48 : 60, radius: compact ? 11 : 13)
+                ArtworkView(image: face.picture, appIcon: players.icon(player), size: compact ? 48 : 60, radius: compact ? 11 : 13)
             } detail: {
                 Text(face.detail).lineLimit(1)
             }

@@ -1,7 +1,7 @@
 // Opens what's playing where it plays: the app, and in Chrome or Safari the very tab.
 //
 // macOS names the app and the song but not the page, so the tab is found by its title.
-// Titles are read on a click only, and never kept.
+// Titles are read on a click, and for the site's icon (SiteIcon.swift) once macOS has allowed it.
 
 import AppKit
 
@@ -47,7 +47,24 @@ enum PlayingTab {
     /// Brings the tab to the front of its browser. False if it isn't there, or macOS said no.
     static func reveal(_ title: String, in browser: String) async -> Bool {
         guard let windows = await ask(["list", browser], as: [Window].self), let place = find(title, in: windows), !Task.isCancelled else { return false }
-        return await ask(["show", browser, place.window, String(place.tab), place.title], as: Bool.self) ?? false
+        guard await ask(["show", browser, place.window, String(place.tab), place.title], as: Bool.self) == true else { return false }
+        await SiteIcons.shared.look(browser, title: title)
+        return true
+    }
+
+    /// The home page of the site a tab is on.
+    static func site(_ title: String, in browser: String) async -> URL? {
+        guard let windows = await ask(["list", browser], as: [Window].self), let place = find(title, in: windows),
+              let address = await ask(["address", browser, place.window, String(place.tab), place.title], as: String.self) else { return nil }
+        return SiteIcon.home(of: address)
+    }
+
+    /// Whether macOS already lets Veylit control the browser. Never asks.
+    static func isAllowed(_ browser: String) async -> Bool {
+        await Task.detached {
+            let target = NSAppleEventDescriptor(bundleIdentifier: browser)
+            return AEDeterminePermissionToAutomateTarget(target.aeDesc, typeWildCard, typeWildCard, false) == noErr
+        }.value
     }
 
     /// How long a permission question may stay unanswered.
@@ -82,6 +99,7 @@ enum PlayingTab {
       const w = browser.windows.byId(chrome ? a[0] : Number(a[0])), tab = Number(a[1])
       // Accents reach a script split from their letters.
       if (titles(w)[tab].normalize() != a[2].normalize()) return 'false'
+      if (verb == 'address') return JSON.stringify(chrome && w.mode() == 'incognito' ? '' : w.tabs[tab].url() || '')
       const docked = chrome ? 'minimized' : 'miniaturized'
       if (w[docked]()) w[docked] = false
       if (chrome) w.activeTabIndex = tab + 1

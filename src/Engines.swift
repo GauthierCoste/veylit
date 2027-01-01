@@ -191,6 +191,7 @@ final class MediaEngine: @unchecked Sendable {
             if newTrack {
                 let first = m.trackKey.isEmpty
                 m.trackKey = key
+                SiteIcons.shared.look(bundleID, title: title)
                 if playing && !first && P.trackPeek { IslandModel.shared.showPeek(.track) }
             }
             LockCards.shared.reconcile()

@@ -143,7 +143,7 @@ struct CompactContent: View {
             if let art = media.artwork, !media.artworkIsIcon {
                 ArtworkView(image: art, size: Self.coverSize, radius: 4.5, badge: false).transition(pop)
             } else {
-                AppIconView(icon: media.appIcon, fallback: media.artwork, size: 17).transition(pop)
+                AppIconView(icon: media.icon, fallback: media.artwork, size: 17).transition(pop)
             }
         case .hud:
             Image(systemName: hudSymbol, variableValue: IslandModel.shared.hud == .volume ? IslandModel.shared.hudValue : nil).font(.system(size: 12, weight: .semibold))
@@ -324,7 +324,7 @@ private struct TrackPeekRow: View {
     var body: some View {
         let media = MediaModel.shared
         HStack(spacing: Space.m) {
-            ArtworkView(image: media.artwork, appIcon: media.appIcon, size: 38, radius: 9, badge: false, glow: true)
+            ArtworkView(image: media.picture, appIcon: media.icon, size: 38, radius: 9, badge: false, glow: true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(media.displayTitle).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                 Text(media.displayArtist).font(.system(size: 12)).foregroundStyle(Ink.secondary).lineLimit(1)
@@ -344,7 +344,7 @@ private struct SongAroundNotch: View {
         let height = model.targetSize.height, cover = IslandModel.songCover(in: height)
         ZStack(alignment: .top) {
             HStack(spacing: 0) {
-                ArtworkView(image: media.artwork, appIcon: media.appIcon, size: cover, radius: cover * 0.22, badge: false)
+                ArtworkView(image: media.picture, appIcon: media.icon, size: cover, radius: cover * 0.22, badge: false)
                     .scaleEffect(grown ? 1 : CompactContent.coverSize / cover, anchor: .topLeading)
                 Spacer(minLength: 0)
                 MediaVisualizer(width: 20, height: 16)

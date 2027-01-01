@@ -10,6 +10,7 @@ func one(_ app: String, pid: Int = 1, title: String = "Song", playing: Bool = tr
 
 UserDefaults.standard.register(defaults: [Module.media.key: true])
 MainActor.assumeIsolated {
+    SiteIcons.shared.isAllowed = { _ in false }
     let players = Players.shared, media = MediaModel.shared, island = IslandModel.shared
     let spotify = "com.spotify.client", chrome = "com.google.Chrome", music = "com.apple.Music", vlc = "org.videolan.vlc"
     @MainActor func show(_ list: [Player], main: String) { media.active = true; media.bundleID = main; players.apply(.init(players: list, pictures: [:])) }
