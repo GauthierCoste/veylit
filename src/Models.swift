@@ -509,11 +509,7 @@ final class MediaModel {
         MediaEngine.shared.seek(to: seconds)
     }
 
-    func openApp() {
-        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
-            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
-        }
-    }
+    func openApp() { PlayerOpener.shared.open(bundleID, title: title) }
 
     var displayTitle: String { title.isEmpty ? "Now Playing" : title }
     var displayArtist: String { artist.isEmpty ? appName : artist }

@@ -109,10 +109,7 @@ final class Players {
         } else if command == .next { MediaEngine.shared.next() } else { MediaEngine.shared.previous() }
     }
 
-    func open(_ player: Player) {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: player.app) else { return }
-        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
-    }
+    func open(_ player: Player) { PlayerOpener.shared.open(player.app, title: player.title) }
 
     func app(_ player: Player) -> (name: String, icon: NSImage?) {
         if let known = apps[player.app] { return known }
