@@ -9,6 +9,16 @@ func playerClock(_ seconds: Double) -> String {
     return n >= 3600 ? String(format: "%d:%02d:%02d", n / 3600, n / 60 % 60, n % 60) : String(format: "%d:%02d", n / 60, n % 60)
 }
 
+/// The time either side of a playback bar. Its width follows the duration, so the bar doesn't resize as time passes.
+struct PlayerTime: View {
+    let seconds: Double, duration: Double
+    var isRemaining = false
+
+    var text: String { (isRemaining ? "−" : "") + playerClock(seconds) }
+    var width: CGFloat { (isRemaining ? 42 : 38) + (duration >= 3600 ? 16 : 0) }
+    var body: some View { Text(text).frame(width: width, alignment: isRemaining ? .trailing : .leading) }
+}
+
 /// A soft rounded "well" that groups related content inside a card.
 struct Well<Content: View>: View {
     var padding: CGFloat = Space.m
@@ -179,12 +189,12 @@ private struct ScrubberRow: View {
         if media.duration > 0 {
             let elapsed = scrubbing ?? media.elapsed(at: Ticker.shared.now)
             HStack(spacing: 10) {
-                Text(playerClock(elapsed)).frame(width: 38, alignment: .leading)
+                PlayerTime(seconds: elapsed, duration: media.duration)
                 CapsuleSlider(value: elapsed / max(1, media.duration), tint: .white, label: "Playback position",
                               onChange: { scrubbing = $0 * media.duration },
                               onCommit: { media.scrub(to: $0 * media.duration); scrubbing = nil })
                     .animation(scrubbing == nil ? .linear(duration: 0.5) : nil, value: elapsed)
-                Text("−" + playerClock(media.duration - elapsed)).frame(width: 42, alignment: .trailing)
+                PlayerTime(seconds: media.duration - elapsed, duration: media.duration, isRemaining: true)
             }
             .font(.system(size: 11, weight: .medium)).monospacedDigit().foregroundStyle(Ink.tertiary)
             .onAppear { Ticker.shared.acquire("island") }
