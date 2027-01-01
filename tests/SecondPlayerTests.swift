@@ -71,6 +71,25 @@ MainActor.assumeIsolated {
     check("native music keeps compact artwork and track previews", island.compactKind == .media && island.displayMode == .peek)
     media.bundleID = "com.brave.Browser"
     check("an existing track preview disappears on browser takeover", island.displayMode == .compact)
+
+    let around = CGSize(width: 356 + island.flare * 2, height: 62), below = CGSize(width: 380 + island.flare * 2, height: 98)
+    media.bundleID = music; island.compact = false; island.style = .notch; island.headerBelowNotch = false
+    island.geometry = IslandGeometry(hasNotch: true, notchWidth: 220, barHeight: 38)
+    island.showPeek(.track)
+    check("a new song sits either side of the notch", island.songAroundNotch && island.targetSize == around)
+    island.showPeek(.device)
+    check("headphones stay below it", !island.songAroundNotch && island.targetSize == below)
+    island.showPeek(.track)
+    LiveCenter.shared.visible = LiveNotice(title: "Tea", detail: "Ready", kind: "alarm")
+    check("so does a notice that arrives with the song", !island.songAroundNotch && island.targetSize == below)
+    LiveCenter.shared.visible = nil
+    island.headerBelowNotch = true
+    check("and the song, when the tabs are below the notch", !island.songAroundNotch && island.targetSize == below)
+    island.headerBelowNotch = false; island.style = .floating
+    check("floating keeps its own size", !island.songAroundNotch && island.targetSize.height == 60)
+    island.style = .notch; island.geometry = IslandGeometry()
+    check("so does a screen without a notch", !island.songAroundNotch && island.targetSize.height == 84)
+
     island.clearPeek()
     P.set(preference, "hideBrowserPlayback")
 

@@ -88,7 +88,7 @@ A new install starts simple: Focus, Clipboard, Shelf and Undo. **Now Playing**, 
 
 - **Springs, not timers.** Every state change is an interruptible spring. The island grows with a
   little momentum and settles back calmly. Reduce Motion swaps them for cross-fades.
-- **Peeks.** A new song or a meeting reminder briefly grows out of the island, then tucks itself away.
+- **Peeks.** A new song or a meeting reminder briefly grows out of the island, then tucks itself away. A song sits either side of the notch when the tabs do.
 - **Copy something, or bring it back with Undo,** and it shows beside the notch for two seconds with a quiet pulse
   of light: green going in, amber coming out, and blue for files left on the Shelf. Turn it off in Settings › Island › Living light.
 - **Hover to open, click to keep it open,** Esc or click away to close. It opens on whatever matters

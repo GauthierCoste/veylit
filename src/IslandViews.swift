@@ -39,6 +39,7 @@ struct IslandView: View {
                     }
                 }
                 .transition(.materialize)
+            case .peek where model.songAroundNotch: SongAroundNotch().transition(.materialize)
             case .peek: PeekContent().transition(.materialize)
             case .expanded: ExpandedContent().transition(.materialize)
             }
@@ -104,6 +105,8 @@ struct IslandView: View {
 // MARK: - Compact
 
 struct CompactContent: View {
+    static let coverSize: CGFloat = 18
+
     var body: some View {
         let model = IslandModel.shared
         let kind = model.compactKind
@@ -138,7 +141,7 @@ struct CompactContent: View {
         case .media:
             // The cover says what's playing; the app icon stands in when there's no real artwork.
             if let art = media.artwork, !media.artworkIsIcon {
-                ArtworkView(image: art, size: 18, radius: 4.5, badge: false).transition(pop)
+                ArtworkView(image: art, size: Self.coverSize, radius: 4.5, badge: false).transition(pop)
             } else {
                 AppIconView(icon: media.appIcon, fallback: media.artwork, size: 17).transition(pop)
             }
@@ -330,6 +333,41 @@ private struct TrackPeekRow: View {
             MediaVisualizer(width: 20, height: 16)
         }
     }
+}
+
+/// A new song with its cover and sound bars either side of the notch, and its title just below.
+private struct SongAroundNotch: View {
+    @State private var grown = Motion.reduceMotion
+
+    var body: some View {
+        let model = IslandModel.shared, media = MediaModel.shared
+        let height = model.targetSize.height, cover = IslandModel.songCover(in: height)
+        ZStack(alignment: .top) {
+            HStack(spacing: 0) {
+                ArtworkView(image: media.artwork, appIcon: media.appIcon, size: cover, radius: cover * 0.22, badge: false)
+                    .scaleEffect(grown ? 1 : CompactContent.coverSize / cover, anchor: .topLeading)
+                Spacer(minLength: 0)
+                MediaVisualizer(width: 20, height: 16)
+            }
+            .padding(.leading, Space.m).padding(.trailing, Space.xl)
+            .frame(height: height)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 5) {
+                    title
+                    Text(media.displayArtist).font(.system(size: 12)).foregroundStyle(Ink.secondary)
+                }
+                title
+            }
+            .lineLimit(1)
+            .frame(width: model.geometry.notchWidth, height: 20)
+            .padding(.top, model.geometry.barHeight)
+        }
+        .padding(.horizontal, model.flare)
+        .foregroundStyle(Ink.primary)
+        .onAppear { withAnimation(Motion.grow) { grown = true } }
+    }
+
+    private var title: some View { Text(MediaModel.shared.displayTitle).font(.system(size: 12, weight: .semibold)) }
 }
 
 private struct NoticeRow: View {

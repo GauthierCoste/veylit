@@ -181,9 +181,14 @@ final class IslandModel {
 
     /// Floating hangs below the notch, so its header is always in one row.
     var meetsNotch: Bool { geometry.hasNotch && style != .floating }
+    private var usesNotchSides: Bool { meetsNotch && !headerBelowNotch }
+    /// A new song follows the tabs. A notice needs the room below, so it wins when both arrive together.
+    var songAroundNotch: Bool { usesNotchSides && displayMode == .peek && peek == .track && LiveCenter.shared.visible == nil }
+    static let songTitleHeight: CGFloat = 24
+    static func songCover(in height: CGFloat) -> CGFloat { height - 18 }
     /// Room for the header on each side of the notch. Both sides match, because the island is centred on it.
     var headerSide: CGFloat? {
-        guard meetsNotch, !headerBelowNotch else { return nil }
+        guard usesNotchSides else { return nil }
         return max(tabsWidth(Self.tabWidths.lowerBound), toolsWidth)
     }
     func tabsWidth(_ tab: CGFloat) -> CGFloat { CGFloat(IslandTab.bar.count) * (tab + 2) + 2 + nameWidth }
@@ -336,6 +341,9 @@ final class IslandModel {
         case .compact:
             let w = restingBaseWidth + restingWing(for: compactKind) * 2
             return CGSize(width: w + f * 2, height: restHeight + PetStage.shared.floor)
+        case .peek where songAroundNotch:
+            let height = g.barHeight + Self.songTitleHeight
+            return CGSize(width: g.notchWidth + (Self.songCover(in: height) + Space.m * 2) * 2 + f * 2, height: height)
         case .peek:
             let top = style == .floating ? 0 : g.barHeight
             return CGSize(width: (compact ? max(g.baseWidth + 120, 320) : max(g.baseWidth + 160, 372)) + f * 2, height: top + 60)
