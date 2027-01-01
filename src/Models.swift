@@ -184,7 +184,7 @@ final class IslandModel {
     var meetsNotch: Bool { geometry.hasNotch && style != .floating }
     private var usesNotchSides: Bool { meetsNotch && !headerBelowNotch }
     /// A new song follows the tabs. A notice needs the room below, so it wins when both arrive together.
-    var songAroundNotch: Bool { usesNotchSides && displayMode == .peek && peek == .track && LiveCenter.shared.visible == nil }
+    var songAroundNotch: Bool { usesNotchSides && displayMode == .peek && (peek == .track || peek == .sampleSong) && LiveCenter.shared.visible == nil }
     static let songTitleHeight: CGFloat = 24
     static func songCover(in height: CGFloat) -> CGFloat { height - 18 }
     /// Room for the header on each side of the notch. Both sides match, because the island is centred on it.

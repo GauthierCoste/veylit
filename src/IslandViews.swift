@@ -344,23 +344,27 @@ private struct TrackPeekRow: View {
 /// A new song with its cover and sound bars either side of the notch, and its title just below.
 private struct SongAroundNotch: View {
     @State private var grown = Motion.reduceMotion
+    private let sample = IslandModel.shared.peek == .sampleSong
 
     var body: some View {
         let model = IslandModel.shared, media = MediaModel.shared
         let height = model.targetSize.height, cover = IslandModel.songCover(in: height)
         ZStack(alignment: .top) {
             HStack(spacing: 0) {
-                ArtworkView(image: media.picture, appIcon: media.icon, size: cover, radius: cover * 0.22, badge: false)
+                Group {
+                    if sample { SampleCover(size: cover) }
+                    else { ArtworkView(image: media.picture, appIcon: media.icon, size: cover, radius: cover * 0.22, badge: false) }
+                }
                     .scaleEffect(grown ? 1 : CompactContent.coverSize / cover, anchor: .topLeading)
                 Spacer(minLength: 0)
-                PlaybackBars(width: 20, height: 16)
+                if sample { Waveform(playing: true, color: .pink).frame(width: 20, height: 16) } else { PlaybackBars(width: 20, height: 16) }
             }
             .padding(.leading, Space.m).padding(.trailing, Space.xl)
             .frame(height: height)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 5) {
                     title
-                    Text(media.displayArtist).font(.system(size: 12)).foregroundStyle(Ink.secondary)
+                    Text(sample ? "Its artist" : media.displayArtist).font(.system(size: 12)).foregroundStyle(Ink.secondary)
                 }
                 title
             }
@@ -373,7 +377,7 @@ private struct SongAroundNotch: View {
         .onAppear { withAnimation(Motion.grow) { grown = true } }
     }
 
-    private var title: some View { Text(MediaModel.shared.displayTitle).font(.system(size: 12, weight: .semibold)) }
+    private var title: some View { Text(sample ? "A new song" : MediaModel.shared.displayTitle).font(.system(size: 12, weight: .semibold)) }
 }
 
 private struct NoticeRow: View {

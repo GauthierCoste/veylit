@@ -100,7 +100,7 @@ struct SampleTrailing: View {
     }
 }
 
-private struct SampleCover: View {
+struct SampleCover: View {
     let size: CGFloat
     var body: some View {
         RoundedRectangle(cornerRadius: size / 4, style: .continuous).fill(LinearGradient(colors: [.pink, .purple], startPoint: .topLeading, endPoint: .bottomTrailing))
