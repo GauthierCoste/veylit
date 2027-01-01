@@ -102,6 +102,7 @@ final class PlayerOpener {
     var reveal: (_ title: String, _ browser: String) async -> Bool = PlayingTab.reveal
     var bringForward: (String) -> Void = { app in
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app) else { return }
+        IslandController.shared?.collapse()
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }
 

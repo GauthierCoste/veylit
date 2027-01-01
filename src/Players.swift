@@ -309,7 +309,7 @@ private struct OpenPlayerButton: View {
     let player: Player, size: CGFloat
     var body: some View {
         let name = Players.shared.app(player).name
-        Button { Players.shared.open(player) } label: { Image(systemName: "arrow.up.forward.app").font(.system(size: 12, weight: .semibold)) }
+        Button { Players.shared.open(player) } label: { Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold)) }
             .buttonStyle(IconButtonStyle(size: size))
             .help("Open \(name). macOS only lets it be paused there.").accessibilityLabel("Open \(name)")
     }
@@ -321,15 +321,11 @@ struct PickedPlayerCard: View {
     var body: some View {
         let players = Players.shared, compact = IslandModel.shared.compact, app = players.app(player), face = players.face(player)
         HStack(alignment: .center, spacing: 14) {
-            Button { players.open(player) } label: {
+            OpenPlayingButton(app: app.name, title: face.title) { players.open(player) } artwork: {
                 ArtworkView(image: face.picture, appIcon: app.icon, size: compact ? 48 : 60, radius: compact ? 11 : 13)
+            } detail: {
+                Text(face.detail).lineLimit(1)
             }
-            .buttonStyle(HoverLiftStyle()).help("Open \(app.name)")
-            VStack(alignment: .leading, spacing: 2) {
-                Text(face.title).font(.system(size: 15, weight: .semibold)).tracking(-0.2).lineLimit(1)
-                Text(face.detail).font(.system(size: 13)).foregroundStyle(Ink.secondary).lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
             Waveform(playing: player.playing, color: Ink.secondary).frame(width: 20, height: 16).opacity(player.playing ? 1 : 0.45)
         }
         PickedProgress(player: player)
