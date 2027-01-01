@@ -101,5 +101,14 @@ MainActor.assumeIsolated {
     MediaEngine.shared.pause()
     check("switching Now Playing off empties the list", players.list.isEmpty && players.picked == nil)
 
+    func fits(_ duration: Double) -> Bool {
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
+        return [false, true].allSatisfy { isRemaining in
+            let time = PlayerTime(seconds: duration, duration: duration, isRemaining: isRemaining)
+            return (time.text as NSString).size(withAttributes: [.font: font]).width <= time.width
+        }
+    }
+    check("the time fits for a song, a film and a long stream", [3599, 3600, 7199, 36_000].allSatisfy(fits))
+
     print(failed == 0 ? "All player list checks passed." : "\(failed) failed."); exit(failed == 0 ? 0 : 1)
 }

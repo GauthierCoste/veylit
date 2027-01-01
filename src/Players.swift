@@ -377,13 +377,13 @@ private struct PickedProgress: View {
         if player.duration > 0 {
             let elapsed = player.elapsed(at: Ticker.shared.now)
             HStack(spacing: 10) {
-                Text(playerClock(elapsed)).frame(width: 38, alignment: .leading)
+                PlayerTime(seconds: elapsed, duration: player.duration)
                 GeometryReader { geo in
                     Capsule().fill(Color.white.opacity(0.18))
                         .overlay(alignment: .leading) { Capsule().fill(Color.white.opacity(0.7)).frame(width: max(4, geo.size.width * elapsed / player.duration)) }
                         .frame(height: 4).frame(maxHeight: .infinity)
                 }
-                Text("−" + playerClock(player.duration - elapsed)).frame(width: 42, alignment: .trailing)
+                PlayerTime(seconds: player.duration - elapsed, duration: player.duration, isRemaining: true)
             }
             .font(.system(size: 11, weight: .medium)).monospacedDigit().foregroundStyle(Ink.tertiary)
             .frame(height: 14)
