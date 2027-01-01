@@ -16,7 +16,7 @@
 - Lock your Mac (⌃⌘Q) while music plays to see the lock-screen player.
 
 **Optional permissions**
-- **Calendar**, for Up Next and one-click Join (Settings → Activities).
+- **Calendar**, for Up Next and one-click Join (Settings → Today).
 - **Notifications**, so alarms can sound when Veylit is in the background (Settings → Alerts).
 - **Accessibility**, only if you turn on "Show other apps' banners" (Settings → Alerts).
 

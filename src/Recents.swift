@@ -324,7 +324,7 @@ final class RecentsModel {
     func undoLast() {
         guard !busy else { again += 1; return }
         guard let a = actions.first else {
-            LiveCenter.shared.post(title: "Nothing to undo", detail: P.undo ? "Quit an app or move a file in Finder, and it'll wait here." : "Turn on Undo in Veylit Settings, under Recent.", kind: "undo", notify: false)
+            LiveCenter.shared.post(title: "Nothing to undo", detail: P.undo ? "Quit an app or move a file in Finder, and it'll wait here." : "Turn on “Save what I close and move” in Veylit Settings › Undo.", kind: "undo", notify: false)
             return
         }
         undo([a])

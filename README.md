@@ -56,13 +56,13 @@ developer programme, so macOS asks you to confirm it once:
 
 **Updates are automatic.** Veylit checks GitHub once a day, downloads a new version, verifies it
 against the project's Ed25519 update key and installs it when you're away from your Mac (or when you quit Veylit). You can
-turn this off or check by hand in **Settings › About**. Versions 2.2 to 2.5 had a bug that stopped updates installing, so if you're on one of
+turn this off or check by hand in **Settings › General**. Versions 2.2 to 2.5 had a bug that stopped updates installing, so if you're on one of
 those, download the latest version once by hand.
 
 ## What it does
 
 A new install starts simple: Focus, Clipboard, Shelf and Undo. **Now Playing**, **Today**, **Drop** and
-**Notes** are a switch away, each at the top of its own page in Settings. Updating keeps what you had, and
+**Notes** are a switch away in **Settings › Tabs**, where you can also hide any tab or drag it to another place. Updating keeps what you had, and
 **Settings › General › Reset Settings** goes back to the simple island without touching what you've saved.
 
 | | |
@@ -71,13 +71,13 @@ A new install starts simple: Focus, Clipboard, Shelf and Undo. **Now Playing**, 
 | **Today** | Your next meeting, from any calendar on your Mac (Google Calendar too), with a countdown and a one-click **Join** (Zoom, Meet, Teams, Webex), iPhone Live Activities, alarms and the latest alert, all in one place. |
 | **iPhone Live Activities** | Rides, deliveries and scores that macOS shows from your iPhone appear in the island. Shortcuts can push their own with `veylit://activity`. |
 | **AirPods & Bluetooth** | Connect your AirPods and the island shows left, right and case battery rings. Click the battery for every device, with one-click connect. |
-| **Clipboard history** | ⌃⌥V opens everything you copied in the last 24 hours (or 7 or 30 days): rest the pointer on a copy to see it in full, click to copy it again. Videos play, websites show their first screen, files and colours open up. Type to search, ↩ to paste, ⌘P to pin. It can also remember the page or file each copy came from (Settings › Clipboard & Undo): ⌥↩ pastes it with its source, ⌥⇧↩ pastes a rough reference, ⌘O goes back there. The **Clipboard** tab in the island shows the latest ones: click one to copy it, or Paste to put it in the app you're in. Turn the tab off in Settings › Clipboard & Undo. Drag the window anywhere; click outside to close it. |
+| **Clipboard history** | ⌃⌥V opens everything you copied in the last 24 hours (or 7 or 30 days): rest the pointer on a copy to see it in full, click to copy it again. Videos play, websites show their first screen, files and colours open up. Type to search, ↩ to paste, ⌘P to pin. It can also remember the page or file each copy came from (Settings › Clipboard): ⌥↩ pastes it with its source, ⌥⇧↩ pastes a rough reference, ⌘O goes back there. The **Clipboard** tab in the island shows the latest ones: click one to copy it, or Paste to put it in the app you're in. Hide the tab in Settings › Tabs. Drag the window anywhere; click outside to close it. |
 | **Undo** | Close an app or move, rename or trash a file by mistake? ⌃⌥Z brings it back, or pick it in the Undo tab. |
 | **Automatic privacy** | Screen sharing, presenting or (optionally) your camera turns Privacy on by itself, so titles, notes and clips stay hidden, then turns it off afterwards. |
 | **Lock Screen** | A glass now-playing card on the lock screen with play/pause and skip, or your focus timer or alarm when nothing's playing. |
 | **Focus** | A short task list with due dates. Press ▶ on a task and the time spent goes to it, over as many sessions as it takes. 15/25/50-minute or custom sessions with a progress ring in the menu bar, pause, +5 min, and optional keep-awake. |
 | **Drop** | Send files to Windows PCs and Android phones with nothing to install on them. Veylit speaks Windows' built-in Nearby sharing and Android's built-in Quick Share. Drag files to the island, let go on **Drop**, then pick the PC, or choose **Android phone** and scan the code with its camera. Encrypted, straight over your network (or Bluetooth to a PC), with live speed and progress in the island. Also: download links with a QR code for any browser, and Bluetooth file transfer to paired PCs. [How it works](docs/VEYLIT-DROP.md). |
-| **Desktops** | Your desktops as a grid, with the windows on each and, if you like, a small picture. Click one to go there, or drag a window to the notch and hold it over a desktop to take it along. Off until you turn it on in Settings › Island. |
+| **Desktops** | Your desktops as a grid, with the windows on each and, if you like, a small picture. Click one to go there, or drag a window to the notch and hold it over a desktop to take it along. Off until you turn it on in Settings › Tabs. |
 | **Shelf** | Drop files on the island and pick them up anywhere. Their icons stay beside the notch until you take them. Preview, open, AirDrop. Originals never move. |
 | **Floating note** | ⌃⌥N opens a small note over anything, full-screen apps too. Type or paste a picture. It can save to Apple Notes, and a side panel opens your existing notes. |
 | **HUDs** | Volume, brightness and charging appear in the island as they change. |
@@ -90,10 +90,10 @@ A new install starts simple: Focus, Clipboard, Shelf and Undo. **Now Playing**, 
   little momentum and settles back calmly. Reduce Motion swaps them for cross-fades.
 - **Peeks.** A new song or a meeting reminder briefly grows out of the island, then tucks itself away.
 - **Copy something, or bring it back with Undo,** and it shows beside the notch for two seconds with a quiet pulse
-  of light: green going in, amber coming out, and blue for files left on the Shelf. Turn it off in Settings › Island › Living light.
+  of light: green going in, amber coming out, and blue for files left on the Shelf. Turn it off in Settings › Appearance › Light effects.
 - **Hover to open, click to keep it open,** Esc or click away to close. It opens on whatever matters
   right now: the meeting about to start, the ride arriving, the song playing.
-- **Pets.** Pick a cat, dog, wolf, parrot, bunny or penguin in Settings, Island. Each one crosses the notch
+- **Pets.** Pick a cat, dog, wolf, parrot, bunny or penguin in Settings, Appearance. Each one crosses the notch
   in its own way, keeps its own habits, and curls up when you're away. Off until you choose one.
 - **Shortcuts:** ⌃⌥Space island · ⌃⌥V clipboard · ⌃⌥Z undo · ⌃⌥N note · ⌃⌥P privacy mode. **Shortcuts and Gestures** in the island's … menu lists them all.
 - **Privacy mode** hides titles, notes and alerts with one shortcut, for screen sharing. In the list of what's playing, only app names stay.
@@ -185,7 +185,9 @@ their frames with `veylit://tourframes` (see `src/TourFrame.swift`), and ffmpeg 
 | `src/DropServer.swift` | Drop: expiring download links (local HTTP server, QR) |
 | `src/DropEngine.swift` | Drop: devices, transport choice, transfers, history |
 | `src/DropViews.swift` | Drop: island card, drag targets, compact progress, settings |
-| `src/Settings.swift` | Settings window |
+| `src/Settings.swift` | Settings window, its sections, and the parts its pages share |
+| `src/SettingsGeneral.swift`, `SettingsAppearance.swift`, `SettingsControls.swift`, `SettingsPrivacy.swift` | The pages of each section |
+| `src/SettingsTabs.swift`, `SettingsTabPages.swift` | Show, hide and move the tabs, and each tab's own page |
 | `src/Tabs.swift` | Which tabs the island shows, and in what order |
 | `src/Modules.swift`, `Preferences.swift` | The parts you switch on or off, and what Reset Settings puts back |
 | `src/App.swift` | App lifecycle, menu-bar item, shortcuts, URL actions |
@@ -211,7 +213,7 @@ Three things do go out:
 - **Link previews**, when you select a copied link in the clipboard window: Veylit visits that link to show
   the page or play a few seconds of the video, so the site sees a visit from your Mac. It uses a throwaway
   session with no cookies or sign-ins, and waits for your click on links that look private (sign-in, reset,
-  invites, long codes). Turn it off in **Settings › Clipboard › Preview copied links**.
+  invites, long codes). Turn it off in **Settings › Clipboard › Show previews of copied links**.
 - **Update check**, once a day: a plain request to GitHub's public API for the latest release.
 - **Anonymous count**, at most once a day: so we know how many Macs actually run Veylit. It sends
   a random install ID (hashed on your Mac, hashed again by the receiver), the event (`firstLaunch`,
@@ -219,13 +221,13 @@ Three things do go out:
   with Homebrew. It goes to [TelemetryDeck](https://telemetrydeck.com), which stores no IP addresses.
   The code is all in [`src/Stats.swift`](src/Stats.swift).
 
-Turn the count off in **Settings › About › Count this Mac anonymously**, or run
+Turn the count off in **Settings › Privacy & Lock Screen › Count this Mac anonymously**, or run
 `defaults write app.veylit.mac shareAnonymousStats -bool NO`.
 
 ## Shortcuts app
 
 `veylit://timer`, `veylit://note`, `veylit://shelf`, `veylit://clipboard`, `veylit://privacy`, `veylit://settings`.
-With Settings → Today & Alerts → *Allow Shortcuts* on:
+With Settings → Alerts → *Allow alerts from Shortcuts* on:
 `veylit://notify?title=…&body=…` and `veylit://activity?id=…&app=…&title=…&detail=…&progress=0.5` (add `&end=1` to finish).
 
 ## Honest notes

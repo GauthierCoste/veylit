@@ -127,19 +127,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func checkForUpdates() {
         if case .ready = Updater.shared.state { Updater.shared.installAndRelaunch(); return }
         Updater.shared.check(userInitiated: true)
-        openSettings(pane: .about)
+        openSettings(pane: .general, at: "Updates")
     }
 
-    func openSettings(pane: SettingsPane? = nil) {
-        if let pane { SettingsRoot.initialPane = pane; resetSettingsWindow() }
+    func openSettings(pane: SettingsPane? = nil, at target: String? = nil) {
+        if let pane { SettingsModel.shared.open(pane, at: target) }
         if settingsWindow == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 540),
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 780, height: 540),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
             w.title = "Veylit"
             w.titlebarAppearsTransparent = true
             w.toolbarStyle = .unified
             w.contentView = NSHostingView(rootView: SettingsRoot())
-            w.setContentSize(NSSize(width: 760, height: 540))
+            w.setContentSize(NSSize(width: 780, height: 540))
             w.center()
             w.isReleasedWhenClosed = false
             // Without this, a menu bar app's window opens on top of whatever app is
@@ -152,7 +152,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsWindow?.makeKeyAndOrderFront(nil)
     }
 
-    func resetSettingsWindow() { settingsWindow?.close(); settingsWindow = nil }
 
     func snapshotSettings(to path: String) {
         guard let view = settingsWindow?.contentView?.superview ?? settingsWindow?.contentView,
@@ -403,7 +402,7 @@ enum Debug {
             let path = q("path") ?? NSTemporaryDirectory() + "veylit-lock.png"
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { q("render") == "1" ? LockCards.shared.render(to: path) : LockCards.shared.snapshot(to: path) }
         case "/settings":
-            if let pane = q("pane").flatMap(SettingsPane.init(rawValue:)) { SettingsRoot.initialPane = pane; AppDelegate.shared?.resetSettingsWindow() }
+            if let pane = q("pane").flatMap(SettingsPane.init(rawValue:)) { SettingsModel.shared.open(pane, at: q("at")) }
             AppDelegate.shared?.openSettings()
             if let path = q("path") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { AppDelegate.shared?.snapshotSettings(to: path) }
