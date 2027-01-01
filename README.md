@@ -163,6 +163,7 @@ their frames with `veylit://tourframes` (see `src/TourFrame.swift`), and ffmpeg 
 | `src/Cards.swift` | Now Playing, Today and Shelf cards |
 | `src/Players.swift`, `helper/` | Every app that's playing, as a list to pick from, and the helper that reads it |
 | `src/PlayingTab.swift`, `SiteIcon.swift` | The browser tab that's playing: opening it, and its site's icon |
+| `src/StillPlaying.swift` | A film that carries on behind a paused video in the same browser |
 | `src/Devices.swift` | AirPods and Bluetooth devices, battery rings, Devices card |
 | `src/Clipboard.swift`, `ClipboardBoard.swift` | Clipboard history, its window and keyboard handling |
 | `src/FocusTasks.swift`, `FocusViews.swift` | Tasks, the time spent on them, and the Focus card |

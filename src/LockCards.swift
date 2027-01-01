@@ -279,6 +279,7 @@ private struct LockMediaCard: View {
                 Button { MediaEngine.shared.next() } label: { Image(systemName: "forward.fill").font(.system(size: 19)) }
                     .buttonStyle(IconButtonStyle(size: 38)).disabled(!media.canSkip)
             }
+            .disabled(media.isStandIn).opacity(media.isStandIn ? 0 : 1)
         }
         .foregroundStyle(Ink.primary)
         .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 12)

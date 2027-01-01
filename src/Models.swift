@@ -478,8 +478,21 @@ final class MediaModel {
     var supportsSkip15 = false
     var error: String?
     var trackKey = ""
+    /// Shown in place of what macOS announces (StillPlaying.swift), so the playback buttons can't reach it.
+    var isStandIn = false
+
+    func standIn(_ track: StillPlaying.Track) {
+        withAnimation(Motion.pick(Motion.morph)) {
+            isStandIn = true
+            title = track.title; artist = track.artist; album = ""
+            artwork = track.artwork; artworkIsIcon = track.artworkIsIcon
+            duration = 0; elapsedBase = 0; rate = 0
+            playing = true
+        }
+    }
 
     func clear() {
+        StillPlaying.shared.stop(); isStandIn = false
         withAnimation(Motion.pick(Motion.morph)) { active = false; playing = false }
         title = ""; artist = ""; album = ""; bundleID = ""; appName = "Media"; appIcon = nil; artwork = nil
         duration = 0; elapsedBase = 0; rate = 0; trackKey = ""; error = nil
@@ -501,9 +514,10 @@ final class MediaModel {
         "com.kagi.kagimacos", "com.duckduckgo.macos.browser"
     ]
 
-    var isBrowser: Bool {
+    var isBrowser: Bool { Self.isBrowser(bundleID) }
+    static func isBrowser(_ bundleID: String) -> Bool {
         let id = bundleID.lowercased()
-        return Self.browserIDs.contains { id == $0 || id.hasPrefix($0 + ".") }
+        return browserIDs.contains { id == $0 || id.hasPrefix($0 + ".") }
     }
 
     func elapsed(at date: Date = Date()) -> Double {

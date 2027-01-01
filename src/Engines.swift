@@ -163,6 +163,8 @@ final class MediaEngine: @unchecked Sendable {
         Task { @MainActor in
             guard P.music else { return }
             let m = MediaModel.shared
+            let track = StillPlaying.Track(app: bundleID, title: title, artist: artist, artwork: artwork, artworkIsIcon: isIcon)
+            guard StillPlaying.shared.heard(track, isPlaying: playing, isBrowser: MediaModel.isBrowser(bundleID)) else { return }
             let newTrack = key != m.trackKey && !title.isEmpty
             if m.error != nil { m.error = nil }
             if m.bundleID != bundleID { SecondPlayer.shared.handOver(from: m, to: bundleID) }
@@ -187,7 +189,7 @@ final class MediaEngine: @unchecked Sendable {
                 m.elapsedBase = m.elapsed(at: now); m.stamp = now
             }
             if m.rate != rate { m.rate = rate }
-            if m.playing != playing { withAnimation(Motion.pick(Motion.morph)) { m.playing = playing } }
+            if m.playing != playing || m.isStandIn { withAnimation(Motion.pick(Motion.morph)) { m.isStandIn = false; m.playing = playing } }
             if newTrack {
                 let first = m.trackKey.isEmpty
                 m.trackKey = key

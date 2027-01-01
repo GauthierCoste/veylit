@@ -59,6 +59,12 @@ enum PlayingTab {
         return SiteIcon.home(of: address)
     }
 
+    /// Whether a tab with this title is still there. False without permission.
+    static func isOpen(_ title: String, in browser: String) async -> Bool {
+        guard browsers.contains(browser), await isAllowed(browser), let windows = await ask(["list", browser], as: [Window].self) else { return false }
+        return find(title, in: windows) != nil
+    }
+
     /// Whether macOS already lets Veylit control the browser. Never asks.
     static func isAllowed(_ browser: String) async -> Bool {
         await Task.detached {

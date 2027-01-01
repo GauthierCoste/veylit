@@ -103,11 +103,13 @@ final class Players {
     var scrolls: Bool { others.count > Self.maxRows }
 
     /// Who a sideways swipe skips: the player in the big card. Nobody, if that one can't be skipped from here.
-    var swipeTarget: Control { featured.map(control) ?? .system }
+    var swipeTarget: Control { featured.map(control) ?? (MediaModel.shared.isStandIn ? .open : .system) }
 
     func skip(_ command: SecondPlayer.Command) {
         if let featured {
             if control(featured) != .open { send(command, to: featured) }
+        } else if MediaModel.shared.isStandIn {
+            return
         } else if command == .next { MediaEngine.shared.next() } else { MediaEngine.shared.previous() }
     }
 

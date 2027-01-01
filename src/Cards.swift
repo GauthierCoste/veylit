@@ -137,7 +137,11 @@ private struct ControlsRow: View {
                 Spacer()
                 OutputPicker()
             }
-            TransportRow()
+            if MediaModel.shared.isStandIn {
+                let media = MediaModel.shared
+                Button("Open \(media.appName)", action: media.openApp).buttonStyle(ChipButtonStyle())
+                    .help("macOS only lets this be paused in \(media.appName)")
+            } else { TransportRow() }
         }
         .frame(height: 38)
     }
@@ -185,6 +189,8 @@ private struct ScrubberRow: View {
             .font(.system(size: 11, weight: .medium)).monospacedDigit().foregroundStyle(Ink.tertiary)
             .onAppear { Ticker.shared.acquire("island") }
             .onDisappear { Ticker.shared.release("island") }
+        } else if media.isStandIn {
+            Color.clear.frame(height: 14)
         } else {
             HStack(spacing: 6) {
                 Circle().fill(Color.red).frame(width: 6, height: 6)
