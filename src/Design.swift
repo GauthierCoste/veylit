@@ -317,6 +317,45 @@ struct MediaVisualizer: View {
     }
 }
 
+/// Sound bars that turn into a pause or play button under the pointer.
+struct BarsButton<Bars: View>: View {
+    let symbol: String, label: String
+    var shown = false
+    let action: () -> Void
+    @ViewBuilder let bars: Bars
+    @State private var hover = false
+
+    var body: some View {
+        let over = hover || shown
+        Button(action: action) {
+            bars.opacity(over ? 0 : 1)
+                .overlay { Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).contentTransition(.symbolEffect(.replace.offUp)).fixedSize().opacity(over ? 1 : 0) }
+                .contentShape(Rectangle().inset(by: -IslandModel.barsMargin))
+        }
+        .buttonStyle(PressScaleStyle())
+        .onHover { hover = $0 }
+        .animation(Motion.snappy, value: over)
+        .accessibilityLabel(label)
+    }
+}
+
+/// The bars of what's playing.
+struct PlaybackBars: View {
+    @AppStorage("showMediaVisualizer") private var show = true
+    let width: CGFloat, height: CGFloat
+
+    var body: some View {
+        if show {
+            let media = MediaModel.shared, island = IslandModel.shared
+            let symbol = media.isStandIn ? "arrow.up.right" : media.playing ? "pause.fill" : "play.fill"
+            BarsButton(symbol: symbol, label: media.isStandIn ? "Open \(media.appName)" : media.playing ? "Pause" : "Play",
+                       shown: island.mode != .expanded && (island.overBars || island.keepsPaused && !media.playing), action: island.pressBars) {
+                MediaVisualizer(width: width, height: height)
+            }
+        }
+    }
+}
+
 /// Soft bars that move while audio plays, tinted with the artwork colour.
 ///
 /// Built on Core Animation rather than a SwiftUI timeline: the looping motion

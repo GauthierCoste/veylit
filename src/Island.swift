@@ -229,7 +229,9 @@ final class IslandController {
             setFullscreenHidden(!reveal)
         }
         if nowInside != inside { inside = nowInside; pointerChanged() }
-        if inside { considerOpening(p) }
+        let pill = pillRect, overBars = inside && model.barsZone?.contains(CGPoint(x: p.x - pill.minX, y: pill.maxY - p.y)) == true
+        if model.overBars != overBars { model.overBars = overBars }
+        if overBars { intent = HoverIntent() } else if inside { considerOpening(p) }
     }
 
     private func pointerChanged() {

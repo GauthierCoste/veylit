@@ -339,7 +339,13 @@ struct PickedPlayerCard: View {
             } detail: {
                 Text(face.detail).lineLimit(1)
             }
-            Waveform(playing: player.playing, color: Ink.secondary).frame(width: 20, height: 16).opacity(player.playing ? 1 : 0.45)
+            let opens = players.control(player) == .open
+            BarsButton(symbol: opens ? "arrow.up.right" : player.playing ? "pause.fill" : "play.fill",
+                       label: opens ? "Open \(app.name)" : player.playing ? "Pause \(app.name)" : "Play \(app.name)") {
+                players.send(.toggle, to: player); haptic()
+            } bars: {
+                Waveform(playing: player.playing, color: Ink.secondary).frame(width: 20, height: 16).opacity(player.playing ? 1 : 0.45)
+            }
         }
         PickedProgress(player: player)
         controls(app.name).frame(height: 38)

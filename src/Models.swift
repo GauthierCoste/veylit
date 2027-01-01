@@ -237,7 +237,7 @@ final class IslandModel {
         if DropModel.shared.activeTransfer != nil || DropModel.shared.link != nil { return .drop }
         if LiveCenter.shared.activities.first != nil { return .activity }
         if a.hasTimer { return .timer }
-        if showsTrackInIsland && MediaModel.shared.active && MediaModel.shared.playing { return .media }
+        if showsTrackInIsland && MediaModel.shared.active && (MediaModel.shared.playing || keepsPaused) { return .media }
         if P.idleMeeting && CalendarModel.shared.minutesAway != nil { return .meeting }
         if modules.contains(.notes) && a.taskPinned && !a.task.isEmpty { return .task }
         if !a.files.isEmpty { return .shelf }
@@ -409,6 +409,49 @@ final class IslandModel {
         echoWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.echoSeconds, execute: work)
         return true
+    }
+
+    // MARK: the sound bars, as a button
+
+    /// The pointer is on the sound bars of the closed island, where it doesn't open it.
+    var overBars = false {
+        didSet { if oldValue != overBars, keepsPaused { overBars ? keepWork?.cancel() : letGoSoon() } }
+    }
+    /// Paused from the closed island, so it stays there long enough to be played again.
+    private(set) var keepsPaused = false
+    @ObservationIgnored private var keepWork: DispatchWorkItem?
+    static var keepSeconds = 5.0
+    static let barsMargin: CGFloat = 13
+
+    /// Where the sound bars answer the pointer, from the island's top left corner.
+    var barsZone: CGRect? {
+        guard P.bool("showMediaVisualizer", true) else { return nil }
+        let island = touchSize, bars: CGSize, trailing: CGFloat, middle: CGFloat
+        switch displayMode {
+        case .compact where compactKind == .media:
+            bars = CGSize(width: 16, height: 12); trailing = restingPadding; middle = island.height / 2
+        case .peek where peek == .track && LiveCenter.shared.visible == nil:
+            bars = CGSize(width: 20, height: 16); trailing = Space.xl; middle = songAroundNotch ? island.height / 2 : island.height - 30
+        default: return nil
+        }
+        return CGRect(x: island.width - flare - trailing - bars.width, y: middle - bars.height / 2, width: bars.width, height: bars.height)
+            .insetBy(dx: -Self.barsMargin, dy: -Self.barsMargin)
+    }
+
+    func pressBars() {
+        let media = MediaModel.shared
+        guard !media.isStandIn else { return media.openApp() }
+        if mode != .expanded {
+            keepsPaused = true
+            if !overBars { letGoSoon() }
+        }
+        MediaEngine.shared.toggle(); haptic()
+    }
+
+    private func letGoSoon() {
+        let work = DispatchWorkItem { withAnimation(Motion.pick(Motion.morph)) { IslandModel.shared.keepsPaused = false } }
+        keepWork?.cancel(); keepWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.keepSeconds, execute: work)
     }
 
     func showPeek(_ kind: PeekKind, seconds: Double = 3.2) {

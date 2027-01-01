@@ -50,7 +50,7 @@ struct MediaCard: View {
                             }
                         }
                     }
-                    MediaVisualizer(width: 20, height: 16).opacity(media.playing ? 1 : 0.45)
+                    PlaybackBars(width: 20, height: 16).opacity(media.playing ? 1 : 0.45)
                 }
                 ScrubberRow()
                 ControlsRow()

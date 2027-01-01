@@ -184,7 +184,7 @@ struct CompactContent: View {
         let model = IslandModel.shared
         switch kind {
         case .media:
-            MediaVisualizer(width: 16, height: 12).transition(pop)
+            PlaybackBars(width: 16, height: 12).transition(pop)
         case .hud:
             if model.hud == .battery {
                 Text("\(Int((model.hudValue * 100).rounded()))%").font(.system(size: 12, weight: .semibold, design: .rounded)).monospacedDigit()
@@ -330,7 +330,7 @@ private struct TrackPeekRow: View {
                 Text(media.displayArtist).font(.system(size: 12)).foregroundStyle(Ink.secondary).lineLimit(1)
             }
             Spacer(minLength: 8)
-            MediaVisualizer(width: 20, height: 16)
+            PlaybackBars(width: 20, height: 16)
         }
     }
 }
@@ -347,7 +347,7 @@ private struct SongAroundNotch: View {
                 ArtworkView(image: media.picture, appIcon: media.icon, size: cover, radius: cover * 0.22, badge: false)
                     .scaleEffect(grown ? 1 : CompactContent.coverSize / cover, anchor: .topLeading)
                 Spacer(minLength: 0)
-                MediaVisualizer(width: 20, height: 16)
+                PlaybackBars(width: 20, height: 16)
             }
             .padding(.leading, Space.m).padding(.trailing, Space.xl)
             .frame(height: height)
