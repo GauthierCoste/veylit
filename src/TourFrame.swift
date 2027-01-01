@@ -115,7 +115,7 @@ struct TourFrame: View {
     }
 
     /// Your tabs, and the one being shown.
-    private func tabs(with shown: IslandTab?) -> [IslandTab] { IslandTab.allCases.filter { $0 == shown || IslandTab.bar.contains($0) } }
+    private func tabs(with shown: IslandTab?) -> [IslandTab] { IslandModel.shared.tabOrder.filter { $0 == shown || $0.available } }
     private var buttons: [String] { (scene == .note || P.notes ? ["square.and.pencil"] : []) + ["pin.fill", "ellipsis"] }
 
     /// The row of tabs along the top, with one of them open.

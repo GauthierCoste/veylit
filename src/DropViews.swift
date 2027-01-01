@@ -446,7 +446,7 @@ struct DragTargets: View {
     var body: some View {
         let zone = IslandModel.shared.dragZone
         HStack(spacing: 10) {
-            target(.shelf, symbol: "tray.and.arrow.down.fill", title: "Shelf", detail: "Keep it handy", active: zone == .shelf)
+            if P.shelfTab { target(.shelf, symbol: "tray.and.arrow.down.fill", title: "Shelf", detail: "Keep it handy", active: zone == .shelf) }
             target(.drop, symbol: "paperplane.fill", title: "Drop", detail: "Send to a PC or phone", active: zone == .drop)
         }
         .animation(Motion.pick(Motion.snappy), value: zone)
@@ -473,7 +473,7 @@ struct DragTargets: View {
 struct IslandDropDelegate: DropDelegate {
     var width: CGFloat
 
-    func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: DroppedFiles.types) }
+    func validateDrop(info: DropInfo) -> Bool { (P.shelfTab || P.drop) && info.hasItemsConforming(to: DroppedFiles.types) }
 
     func dropEntered(info: DropInfo) {
         let model = IslandModel.shared
@@ -519,7 +519,7 @@ struct IslandDropDelegate: DropDelegate {
         return !providers.isEmpty
     }
 
-    private func zone(_ info: DropInfo) -> DragZone { info.location.x < width / 2 ? .shelf : .drop }
+    private func zone(_ info: DropInfo) -> DragZone { P.shelfTab && info.location.x < width / 2 ? .shelf : .drop }
 }
 
 // MARK: - Compact and peek

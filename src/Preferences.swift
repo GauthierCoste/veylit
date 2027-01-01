@@ -5,7 +5,7 @@ import SwiftUI
 
 enum Preferences {
     static let reset = Module.allCases.map(\.key) + [
-        "clipsTab", "preferredDisplay", "alwaysVisible", "haptics", "islandStyle", "compactIsland", "headerBelowNotch", "restingWidthScale", "pet", "petWalks",
+        "clipsTab", "shelfTab", "focusTab", "undoTab", "tabOrder", "nowPlayingFirst", "preferredDisplay", "alwaysVisible", "haptics", "islandStyle", "compactIsland", "headerBelowNotch", "restingWidthScale", "pet", "petWalks",
         "hoverExpand", "trackPeek", "gestures", "idleMeeting", "tips", "idleClock",
         "spacesTab", "spacesDrag", "spacesPictures",
         "livingLight", "livingLightPower", "livingLightWake", "livingLightMoments", "livingLightCopies", "livingLightLocked", "livingLightDark", "wakeStyle",
@@ -29,7 +29,6 @@ enum Preferences {
         forget()
         Module.allCases.forEach { $0.changed() }
         let island = IslandModel.shared
-        island.clipsChanged()
         island.setStyle(P.style)
         withAnimation(Motion.pick(Motion.morph)) {
             island.compact = P.compactIsland; island.headerBelowNotch = P.headerBelowNotch; island.restingWidthScale = 1; island.hideBrowserPlayback = false

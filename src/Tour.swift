@@ -77,7 +77,7 @@ struct TourStep {
         TourStep(scene: TourScene.opening, title: "One last thing: keep a pet",
                  detail: "It plays in the notch when nothing's happening, and strolls past while your music plays. Change your mind any time in Settings.",
                  extra: .pet),
-    ].filter { $0.scene.module?.isOn ?? true } }
+    ].filter(\.scene.isOn) }
 }
 
 private struct TourView: View {
@@ -149,10 +149,7 @@ private struct DesktopsChoice: View {
             ChoiceRow(symbol: "square.grid.2x2.fill", title: on ? "Desktops is on" : "Desktops is off",
                       detail: on ? "Veylit notices when you drag, so it can catch the window." : "Veylit isn't listening for anything. Turn it on if you want it.") {
                 Toggle("Desktops", isOn: $on).labelsHidden().toggleStyle(.switch)
-                    .onChange(of: on) { _, now in
-                        if !now, IslandModel.shared.tab == .spaces { IslandModel.shared.tab = .home }
-                        WindowDrag.shared.sync()
-                    }
+                    .onChange(of: on) { _, now in IslandTab.spaces.show(now) }
             }
         }
     }

@@ -68,8 +68,6 @@ enum IslandStyle: String, CaseIterable, Identifiable {
 enum IslandTab: String, CaseIterable, Identifiable {
     case clips, shelf, focus, media, today, spaces, drop, recent, devices, help
     var id: String { rawValue }
-    /// Tabs shown in the tab bar. Devices opens from the battery button, help from the … menu.
-    @MainActor static var bar: [IslandTab] { allCases.filter { $0 != .devices && $0 != .help && $0.available } }
     var title: String {
         switch self {
         case .media: return "Now Playing"
@@ -137,8 +135,11 @@ final class IslandModel {
     var mode: IslandMode = .compact
     var pinned = false
     var tab: IslandTab = .home
-    var modules = Module.enabled
-    var clips = P.clipsTab
+    private(set) var modules = Module.enabled
+    private(set) var tabs = IslandTab.chosen
+    /// Empty when everything is off, while `tabs` still has Focus.
+    private(set) var tabsOn = IslandTab.switchedOn
+    private(set) var tabOrder = IslandTab.order
     var hovering = false
     var geometry = IslandGeometry()
     var style: IslandStyle = P.style
@@ -372,7 +373,7 @@ final class IslandModel {
     /// Called as the island opens. Tabs never move while it's open.
     func orderTabs(now: Date = Date()) {
         guard mode != .expanded else { return }
-        mediaFirst = IslandTab.media.available && (MediaModel.shared.isPlaying(at: now) || SecondPlayer.shared.shown?.playing == true)
+        mediaFirst = P.nowPlayingFirst && IslandTab.media.available && (MediaModel.shared.isPlaying(at: now) || SecondPlayer.shared.shown?.playing == true)
     }
 
     // MARK: transient states
@@ -424,8 +425,9 @@ final class IslandModel {
         withAnimation(Motion.pick(Motion.morph)) { tab = newTab }
     }
 
-    func clipsChanged() {
-        withAnimation(Motion.pick(Motion.morph)) { clips = P.clipsTab }
+    /// Call after a setting changes which tabs there are, or their order.
+    func tabsChanged() {
+        withAnimation(Motion.pick(Motion.morph)) { modules = Module.enabled; tabs = IslandTab.chosen; tabsOn = IslandTab.switchedOn; tabOrder = IslandTab.order }
         leaveIfOff()
     }
 

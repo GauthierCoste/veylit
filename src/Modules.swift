@@ -53,25 +53,6 @@ enum Module: CaseIterable {
             AppDelegate.shared?.syncHotKeys()
         }
         Tips.shared.hide()
-        withAnimation(Motion.pick(Motion.morph)) { IslandModel.shared.modules = Self.enabled }
-        IslandModel.shared.leaveIfOff()
-    }
-}
-
-extension IslandTab {
-    /// Where the island goes when there's nowhere better to be.
-    static var home: IslandTab { P.music ? .media : .focus }
-
-    @MainActor var available: Bool {
-        switch self {
-        case .media: return IslandModel.shared.modules.contains(.media)
-        // An alarm can only be stopped in Today, so it stays until the alarm is done.
-        case .today: return IslandModel.shared.modules.contains(.today) || LiveCenter.shared.alarmPending
-        case .drop: return IslandModel.shared.modules.contains(.drop)
-        case .spaces: return P.spaces
-        case .clips: return IslandModel.shared.clips
-        case .recent: return P.undo
-        case .focus, .shelf, .devices, .help: return true
-        }
+        IslandModel.shared.tabsChanged()
     }
 }

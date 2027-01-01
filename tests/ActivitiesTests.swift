@@ -298,7 +298,7 @@ func runTests() {
     check(buds.lowest == 15 && buds.isEarbuds && buds.isAudio, "lowest earbud level is what matters")
 
     // Switched off modules
-    func turn(_ module: Module, _ on: Bool) { P.set(on, module.key); island.modules = Module.enabled; island.leaveIfOff() }
+    func turn(_ module: Module, _ on: Bool) { P.set(on, module.key); island.tabsChanged() }
     island.mode = .compact; model.reset(); live.activities = []; live.stopAlarm()
     turn(.media, true); island.tab = .media
     turn(.media, false)
@@ -330,19 +330,18 @@ func runTests() {
     check(island.compactKind == .idle && model.taskPinned, "not without Notes, which keeps the choice")
     check(!Help.shortcuts.contains { $0.id == 2 } && !Help.gestures().contains { $0.name.contains("song") }, "help leaves out what's off")
     model.note = ""; model.taskPinned = false
-    P.set(true, "clipsTab"); island.clipsChanged(); island.select(.clips)
+    P.set(true, "clipsTab"); island.tabsChanged(); island.select(.clips)
     check(island.tab == .clips && IslandTab.bar.contains(.clips), "Clipboard can have its own tab")
-    P.set(false, "clipboardHistory"); island.clipsChanged()
+    P.set(false, "clipboardHistory"); island.tabsChanged()
     check(island.tab == .focus && !IslandTab.bar.contains(.clips), "and leaves with the history")
 
     // What a new Mac gets, what an update keeps, and Reset Settings
     func start() { Preferences.forget(); P.set(nil, "clipboardHistory"); P.set(nil, "modulesSettled") }
-    func look() { island.modules = Module.enabled; island.clipsChanged() }
-    start(); Module.launched(knownUser: false); look()
+    start(); Module.launched(knownUser: false); island.tabsChanged()
     check(IslandTab.bar == [.clips, .shelf, .focus, .recent] && IslandTab.home == .focus, "a new Mac starts with four tabs, got \(IslandTab.bar)")
     check(!P.headerBelowNotch, "beside the notch")
     check(!TourScene.everything.contains(.music) && !TourStep.all.contains { $0.scene == .send }, "the tour shows only those")
-    for module in Module.allCases { P.set(true, module.key) }; look()
+    for module in Module.allCases { P.set(true, module.key) }; island.tabsChanged()
     check(IslandTab.bar == [.clips, .shelf, .focus, .media, .today, .drop, .recent], "what you add goes before Undo, got \(IslandTab.bar)")
     start(); P.set(false, Module.media.key); Module.launched(knownUser: true)
     check(Module.enabled == [.today, .drop, .notes], "an update keeps what was on, and what was switched off")
@@ -351,7 +350,7 @@ func runTests() {
     start(); P.set(true, "clipsTab"); P.set(false, "headerBelowNotch"); Module.launched(knownUser: true)
     check(P.clipsTab && !P.headerBelowNotch, "unless that was chosen")
     P.set(true, "touchIDClips"); P.set(168.0, "historyHours"); P.set(true, "compactIsland")
-    Preferences.forget(); Module.launched(knownUser: true); look()
+    Preferences.forget(); Module.launched(knownUser: true); island.tabsChanged()
     check(Module.enabled.isEmpty && P.clipsTab && !P.compactIsland, "a reset goes back to the simple island, and stays there")
     check(P.bool("touchIDClips", false) && P.double("historyHours", 24) == 168, "but not locks or history")
     P.set(nil, "touchIDClips"); P.set(nil, "historyHours"); P.set(nil, "modulesSettled")
@@ -382,11 +381,10 @@ func runTests() {
 
     // The header sits either side of the notch, whatever is switched on
     let optional = Module.allCases.map(\.key) + ["spacesTab", "clipsTab"]
-    let modulesBefore = island.modules, clipsBefore = island.clips
     var most = 0
     for mask in 0..<(1 << optional.count) {
         for (i, key) in optional.enumerated() { P.set(mask & (1 << i) != 0, key) }
-        island.modules = Module.enabled; island.clips = P.clipsTab
+        island.tabsChanged()
         most = max(most, IslandTab.bar.count)
         for compact in [false, true] { for notch in stride(from: 180.0, through: 230, by: 10) {
             island.compact = compact; island.style = .notch
@@ -404,7 +402,7 @@ func runTests() {
     }
     check(most == 8, "every tab was tried")
     for key in optional { P.set(nil, key) }
-    island.modules = Module.enabled; island.clips = P.clipsTab; island.tab = .focus; island.compact = false
+    island.tabsChanged(); island.tab = .focus; island.compact = false
     island.geometry = IslandGeometry(hasNotch: true, notchWidth: 220, barHeight: 38)
     check(island.expandedTop == 38 && (650...700).contains(island.expandedWidth), "the header is level with the notch, and four tabs keep it small: \(island.expandedWidth)")
     island.geometry.barHeight = 32
@@ -418,7 +416,7 @@ func runTests() {
     island.headerBelowNotch = false
     island.compact = true
     check(island.expandedWidth == 432, "and the smaller size")
-    island.compact = false; island.modules = modulesBefore; island.clips = clipsBefore
+    island.compact = false
     island.mode = .compact; (island.style, island.geometry) = before
 
     print("PASS: focus timer, note, audio, alarms, alerts, island sizing, styles, live activities, clipboard, devices, meeting links")

@@ -84,6 +84,7 @@ final class Activities: NSObject, QLPreviewPanelDataSource {
         FocusTasks.shared.settle()
         end = 0; paused = 0; total = 0; completed = false; updateAssertion()
         FocusTasks.shared.ended()
+        IslandModel.shared.leaveIfOff()
     }
 
     /// Called once a second by the app clock.
@@ -139,13 +140,14 @@ final class Activities: NSObject, QLPreviewPanelDataSource {
         }
     }
 
-    func remove(_ url: URL) { withAnimation(Motion.pick(Motion.morph)) { files.removeAll { $0 == url } }; letGo([url]) }
+    func remove(_ url: URL) { withAnimation(Motion.pick(Motion.morph)) { files.removeAll { $0 == url } }; letGo([url]); IslandModel.shared.leaveIfOff() }
 
     func clearShelf() {
         let old = files
         withAnimation(Motion.pick(Motion.morph)) { files.removeAll() }
         shelfMessage = ""
         letGo(old)
+        IslandModel.shared.leaveIfOff()
     }
 
     /// Copies Veylit made go to the Trash, unless Drop is still using them.

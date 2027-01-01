@@ -11,17 +11,20 @@ enum TourScene: String, CaseIterable, Identifiable {
 
     /// The features on the last card, in the order they play.
     static var everything: [TourScene] {
-        [.copies, .shelf, .focus, .music, .meeting, .desktops, .send, .undo, .note, .devices, .privacy, .light].filter { $0.module?.isOn ?? true }
+        [.copies, .shelf, .focus, .music, .meeting, .desktops, .send, .undo, .note, .devices, .privacy, .light].filter(\.isOn)
     }
     /// The island opening on what it usually opens on.
-    static var opening: TourScene { P.music ? .music : .focus }
-    var module: Module? {
+    static var opening: TourScene { P.music ? .music : P.focusTab ? .focus : .copies }
+    /// Nothing about a part that's switched off. Undo and Desktops have something to show without their tab.
+    var isOn: Bool {
         switch self {
-        case .music: .media
-        case .send: .drop
-        case .note: .notes
-        case .meeting: .today
-        default: nil
+        case .music: P.music
+        case .send: P.drop
+        case .note: P.notes
+        case .meeting: P.today
+        case .shelf: P.shelfTab
+        case .focus: P.focusTab
+        default: true
         }
     }
 

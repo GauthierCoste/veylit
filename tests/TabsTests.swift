@@ -1,4 +1,5 @@
-// The order of the tabs: Now Playing comes first when something is playing as the island opens, and nothing moves until it closes.
+// Which tabs there are and their order: what you hide and move, what stays until it's over, and Now Playing
+// coming first when something is playing as the island opens.
 import AppKit
 
 var failed = 0
@@ -52,6 +53,53 @@ MainActor.assumeIsolated {
     check("switched off, Now Playing is gone and the rest is as usual", island.bar == usual.filter { $0 != .media })
     UserDefaults.standard.register(defaults: [Module.media.key: true]); Module.media.changed()
     check("switched on while the island is open, it takes its usual place", island.bar == usual)
+
+    // Hiding and moving tabs
+    let activities = Activities.shared
+    media.playing = false; media.active = false; close(); open(after: later)
+    for tab in usual {
+        tab.show(false); check("\(tab) can be hidden", !island.bar.contains(tab) && island.bar.count == usual.count - 1)
+        tab.show(true); check("and comes back in its place", island.bar == usual)
+    }
+    island.select(.focus); IslandTab.focus.show(false)
+    check("hiding the open tab leaves it, for \(island.tab)", island.tab == .media)
+    activities.start(minutes: 25)
+    check("a timer brings Focus back", island.bar.contains(.focus) && island.tab == .focus)
+    activities.reset()
+    check("until it's over, even with Focus open", !island.bar.contains(.focus) && island.tab != .focus)
+    IslandTab.focus.show(true)
+
+    activities.files = [URL(fileURLWithPath: "/tmp/a.txt")]; IslandTab.shelf.show(false); island.select(.shelf)
+    check("Shelf stays while it has files", island.bar.contains(.shelf) && island.tab == .shelf)
+    check("but the help doesn't offer to keep more", !Help.gestures(drop: false).contains { $0.name.contains("Drag") } && Help.gestures(drop: true).contains { $0.name.hasSuffix("to send it") })
+    activities.clearShelf()
+    check("then it goes", !island.bar.contains(.shelf) && island.tab != .shelf)
+    IslandTab.shelf.show(true)
+
+    P.set(false, "undoHistory"); island.tabsChanged()
+    check("Undo goes when nothing is recorded", !island.bar.contains(.recent))
+    P.set(nil, "undoHistory"); IslandTab.recent.show(false)
+    check("hiding Undo still records, for the shortcut", P.undo && !island.bar.contains(.recent))
+    IslandTab.recent.show(true)
+
+    for tab in IslandTab.choices { tab.show(false) }
+    check("with everything hidden, Focus is there", island.bar == [.focus] && !P.focusTab && IslandTab.home == .focus)
+    IslandTab.recent.show(true); IslandTab.shelf.show(true)
+    check("one tab is enough to let it go, and the first one is home", island.bar == [.shelf, .recent] && IslandTab.home == .shelf)
+    IslandTab.arrange([.recent, .shelf])
+    check("home follows your order", island.bar == [.recent, .shelf] && IslandTab.home == .recent)
+    Preferences.forget(); island.tabsChanged()
+
+    IslandTab.arrange([.recent, .media, .clips, .focus, .shelf])
+    check("your order, and a tab it doesn't know goes after the one it usually follows, got \(IslandTab.order)",
+          IslandTab.order == [.recent, .media, .today, .spaces, .drop, .clips, .focus, .shelf])
+    check("an unknown, repeated or unmovable name changes nothing", IslandTab.order(saved: ["gone", "help", "shelf", "shelf"]) == [.clips, .shelf, .focus, .media, .today, .spaces, .drop, .recent]
+          && IslandTab.order(saved: []) == IslandTab.choices)
+    media.active = true; media.playing = true; reopen()
+    check("Now Playing still comes first when something plays", island.bar.first == .media && Array(island.bar.dropFirst()) == [.recent, .clips, .focus, .shelf])
+    P.set(false, "nowPlayingFirst"); reopen()
+    check("unless you'd rather keep your order", island.bar == [.recent, .media, .clips, .focus, .shelf])
+    Preferences.forget(); island.tabsChanged()
 
     print(failed == 0 ? "All tab order checks passed." : "\(failed) failed."); exit(failed == 0 ? 0 : 1)
 }

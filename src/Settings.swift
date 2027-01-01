@@ -278,7 +278,7 @@ private struct IslandPane: View {
             }
             Section("Desktops") {
                 Toggle("Show my desktops in the island", isOn: $spaces)
-                    .onChange(of: spaces) { _, on in if !on, IslandModel.shared.tab == .spaces { IslandModel.shared.tab = .home }; WindowDrag.shared.sync() }
+                    .onChange(of: spaces) { _, on in IslandTab.spaces.show(on) }
                 if spaces {
                     Toggle("Drag a window to the notch to take it to another desktop", isOn: $spacesDrag)
                         .onChange(of: spacesDrag) { _, _ in WindowDrag.shared.sync() }
@@ -537,11 +537,11 @@ private struct ClipboardPane: View {
             Section { PaneHeader(pane: .clipboard, detail: "What you copied, closed and moved, ready to bring back. ⌃⌥V opens your copies. The Undo tab in the island has the rest.") }
             Section {
                 Toggle("Show Clipboard in the island", isOn: $tab).disabled(!enabled)
-                    .onChange(of: tab) { _, _ in IslandModel.shared.clipsChanged() }
+                    .onChange(of: tab) { _, _ in IslandModel.shared.tabsChanged() }
             }
             Section {
                 Toggle("Keep clipboard history", isOn: $enabled)
-                    .onChange(of: enabled) { _, _ in IslandModel.shared.clipsChanged() }
+                    .onChange(of: enabled) { _, _ in IslandModel.shared.tabsChanged() }
                 Toggle("Find words inside copied images", isOn: $words).disabled(!enabled)
                 Toggle("Preview copied links", isOn: $previews).disabled(!enabled)
                 Toggle("Remember where copies came from", isOn: $sources).disabled(!enabled)
@@ -552,7 +552,7 @@ private struct ClipboardPane: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section {
-                Toggle("Remember what I close and move", isOn: $undo).onChange(of: undo) { _, _ in RecentsModel.shared.sync() }
+                Toggle("Remember what I close and move", isOn: $undo).onChange(of: undo) { _, _ in RecentsModel.shared.sync(); IslandModel.shared.tabsChanged() }
             } header: { Text("Undo") } footer: {
                 Text("⌃⌥Z reopens the last app you quit, or puts back the last file you moved, renamed or trashed in Finder. It works for your Desktop, Documents, Downloads, Pictures, Music, Movies and iCloud Drive.")
                     .font(.caption).foregroundStyle(.secondary)

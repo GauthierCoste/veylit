@@ -23,14 +23,15 @@ enum Help {
 
     struct Gesture: Identifiable { let symbol: String, name: String; var id: String { symbol } }
     /// Only what is switched on, so the card never teaches something that won't work.
-    static func gestures(hover: Bool = P.hoverExpand, swipes: Bool = P.gestures, drop: Bool = P.drop, music: Bool = P.music) -> [Gesture] {
+    static func gestures(hover: Bool = P.hoverExpand, swipes: Bool = P.gestures, shelf: Bool = P.shelfTab, drop: Bool = P.drop, music: Bool = P.music) -> [Gesture] {
         var all: [Gesture] = []
         if hover { all.append(Gesture(symbol: "cursorarrow", name: "Rest the pointer on the notch to open it")) }
         if swipes {
             if music { all.append(Gesture(symbol: "arrow.left.and.right", name: "Swipe sideways to change song")) }
             all.append(Gesture(symbol: "arrow.up.and.down", name: "Swipe up or down to open or close"))
         }
-        all.append(Gesture(symbol: "tray.and.arrow.down", name: drop ? "Drag a file in to keep or send it" : "Drag a file in to keep it"))
+        let uses = [shelf ? "keep" : nil, drop ? "send" : nil].compactMap { $0 }
+        if !uses.isEmpty { all.append(Gesture(symbol: "tray.and.arrow.down", name: "Drag a file in to \(uses.joined(separator: " or ")) it")) }
         all.append(Gesture(symbol: "pin", name: "Pin it to keep it open"))
         return all
     }
