@@ -67,21 +67,17 @@ private struct LightSection: View {
         Section {
             SettingToggle("Show light effects on the screen", isOn: $light)
                 .onChange(of: light) { _, on in if on { LivingLight.shared.prepare() } else { LivingLight.shared.finish() } }
-            if light {
+            Group {
                 SettingToggle("When you plug in or unplug", isOn: $power)
-                if power {
-                    SettingToggle("Also on the lock screen", isOn: $locked)
-                    if locked { SettingToggle("Even if the screen is off", detail: "Lights it up to show the effect, then turns it off again.", isOn: $dark) }
-                }
+                SettingToggle("Also on the lock screen", isOn: $locked).disabled(!power)
+                SettingToggle("Even if the screen is off", detail: "Lights it up to show the effect, then turns it off again.", isOn: $dark).disabled(!power || !locked)
                 SettingToggle("When your Mac wakes or unlocks", isOn: $wake)
-                if wake {
-                    Picker("Wake animation", selection: $wakeStyle) {
-                        ForEach(WakeStyle.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) }
-                        Divider()
-                        Text("Take turns").tag("rotate")
-                    }
-                    .setting("Wake animation")
+                Picker("Wake animation", selection: $wakeStyle) {
+                    ForEach(WakeStyle.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) }
+                    Divider()
+                    Text("Take turns").tag("rotate")
                 }
+                .setting("Wake animation").disabled(!wake)
                 SettingToggle("When headphones connect or the battery is low", isOn: $moments)
                 SettingToggle("When you copy, undo or use the Shelf", isOn: $copies)
                 HStack {
@@ -89,6 +85,7 @@ private struct LightSection: View {
                     Button("Preview waking") { LivingLight.shared.previewWake() }.disabled(!wake)
                 }
             }
+            .disabled(!light)
         } header: { GroupTitle("Light effects") } footer: {
             Caption("Light runs from your charger into the island, and the dark clears when you come back. Charging stays out of full-screen apps. Reduce Motion swaps both for a soft glow.")
         }

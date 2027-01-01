@@ -68,28 +68,46 @@ final class SettingsModel {
     private(set) var pane = SettingsPane(rawValue: P.defaults.string(forKey: "settingsPane") ?? "") ?? .general
     /// A group or a setting to scroll to once its page is there.
     var target: String?
+    /// The row lit up for a moment, so you see it on a full page.
+    private(set) var pointed: String?
+    @ObservationIgnored private var pointing: Task<Void, Never>?
 
     func open(_ pane: SettingsPane, at target: String? = nil) {
         self.pane = pane; self.target = target
         P.set(pane.rawValue, "settingsPane")
     }
+
+    func point(at row: String) {
+        pointing?.cancel()
+        withAnimation(Motion.smooth) { pointed = row }
+        pointing = Task {
+            guard (try? await Task.sleep(for: .seconds(1.6))) != nil else { return }
+            withAnimation(Motion.smooth) { pointed = nil }
+        }
+    }
 }
 
 struct SettingsRoot: View {
     @State private var tabsOpen = true
+    @State private var search = ""
     var body: some View {
         let model = SettingsModel.shared
         NavigationSplitView {
             List(selection: Binding(get: { model.pane }, set: { if let pane = $0 { model.open(pane) } })) {
-                ForEach(SettingsPane.sections) { pane in
-                    if pane == .tabs {
-                        DisclosureGroup(isExpanded: $tabsOpen) { ForEach(SettingsPane.underTabs) { PaneRow(pane: $0) } } label: { PaneRow(pane: pane) }
-                    } else {
-                        PaneRow(pane: pane)
+                if search.isEmpty {
+                    ForEach(SettingsPane.sections) { pane in
+                        if pane == .tabs {
+                            DisclosureGroup(isExpanded: $tabsOpen) { ForEach(SettingsPane.underTabs) { PaneRow(pane: $0) } } label: { PaneRow(pane: pane) }
+                        } else {
+                            PaneRow(pane: pane)
+                        }
                     }
+                } else {
+                    SettingsResults(text: search)
                 }
             }
             .listStyle(.sidebar)
+            .searchable(text: $search, placement: .sidebar, prompt: "Search")
             .navigationSplitViewColumnWidth(245)
         } detail: {
             page(model.pane).navigationTitle(model.pane.title)
@@ -155,9 +173,11 @@ struct SettingsForm<Content: View>: View {
                 .formStyle(.grouped)
                 .task(id: model.target) {
                     guard let target = model.target else { return }
-                    try? await Task.sleep(for: .milliseconds(80))   // the page has to be laid out first
+                    // The page has to be laid out first.
+                    guard (try? await Task.sleep(for: .milliseconds(80))) != nil else { return }
                     withAnimation(Motion.smooth) { proxy.scrollTo(target, anchor: .center) }
                     model.target = nil
+                    model.point(at: target)
                 }
         }
     }
@@ -181,7 +201,7 @@ struct PaneHeader: View {
 struct GroupTitle: View {
     let title: String
     init(_ title: String) { self.title = title }
-    var body: some View { Text(title).id(title) }
+    var body: some View { Text(title).setting(title) }
 }
 
 struct Caption: View {
@@ -205,8 +225,20 @@ struct SettingToggle: View {
 }
 
 extension View {
-    /// Names a row, so it can be found.
-    func setting(_ title: String) -> some View { id(title) }
+    /// Names a row, so a link or a search can point to it.
+    func setting(_ title: String) -> some View { modifier(PointedRow(title: title)) }
+}
+
+private struct PointedRow: ViewModifier {
+    let title: String
+    func body(content: Content) -> some View {
+        content
+            .background {
+                RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.accentColor.opacity(SettingsModel.shared.pointed == title ? 0.35 : 0))
+                    .padding(.horizontal, -7).padding(.vertical, -5)
+            }
+            .id(title)
+    }
 }
 
 /// Goes to a setting that lives on another page.
@@ -264,6 +296,7 @@ struct IslandSwitch: View {
             Text("Show in the island")
             if let note { Text(note) }
         }
+        .setting("Show in the island")
         .disabled(!recorded || Self.isLast(pane))
     }
 

@@ -598,9 +598,8 @@ struct PetSection: View {
                 ForEach(PetKind.allCases) { k in PetOption(kind: k, selected: chosen == k) { pick(k) } }
             }
             .padding(.vertical, 6)
-            if chosen != nil {
-                SettingToggle("Let it go for walks", isOn: $walks).onChange(of: walks) { _, on in PetStage.shared.setWalks(on) }
-            }
+            SettingToggle("Let it go for walks", isOn: $walks).disabled(chosen == nil)
+                .onChange(of: walks) { _, on in PetStage.shared.setWalks(on) }
             Text(chosen?.about ?? "A small companion for a quiet notch. Each one moves and behaves in its own way.")
                 .font(.caption).foregroundStyle(.secondary)
         } header: { GroupTitle("Pet") }
