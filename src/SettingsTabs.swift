@@ -28,7 +28,7 @@ struct TabsPane: View {
                 .frame(height: CGFloat(island.tabOrder.count) * Self.rowHeight)
                 .setting("Order of the tabs")
             } footer: {
-                Caption("Drag a tab to move it.")
+                Caption("Drag a tab to move it. You can also right-click a tab in the island.")
             }
             Section {
                 SettingToggle("Now Playing first while something plays", isOn: $nowPlayingFirst).disabled(!island.modules.contains(.media))

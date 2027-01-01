@@ -57,6 +57,7 @@ MainActor.assumeIsolated {
     // Hiding and moving tabs
     let activities = Activities.shared
     media.playing = false; media.active = false; close(); open(after: later)
+    check("each tab has its page in Settings", IslandTab.choices.allSatisfy { $0.pane.tab == $0 && $0.pane.isUnderTabs })
     for tab in usual {
         tab.show(false); check("\(tab) can be hidden", !island.bar.contains(tab) && island.bar.count == usual.count - 1)
         tab.show(true); check("and comes back in its place", island.bar == usual)
@@ -84,8 +85,14 @@ MainActor.assumeIsolated {
 
     for tab in IslandTab.choices { tab.show(false) }
     check("with everything hidden, Focus is there", island.bar == [.focus] && !P.focusTab && IslandTab.home == .focus)
+    check("and its page says why", IslandSwitch(pane: .focus).note?.contains("at least one tab") == true)
+    IslandTab.focus.show(true); check("turning it on is seen at once", IslandSwitch.isOn(.focus) && IslandSwitch.isLast(.focus)); IslandTab.focus.show(false)
+    check("and can be turned back on", !IslandSwitch.isOn(.focus) && !IslandSwitch.isLast(.focus))
+    IslandTab.recent.show(true)
+    check("the last tab can't be hidden", IslandSwitch.isLast(.recent))
     IslandTab.recent.show(true); IslandTab.shelf.show(true)
     check("one tab is enough to let it go, and the first one is home", island.bar == [.shelf, .recent] && IslandTab.home == .shelf)
+    check("with two, either can", !IslandSwitch.isLast(.recent) && !IslandSwitch.isLast(.shelf))
     IslandTab.arrange([.recent, .shelf])
     check("home follows your order", island.bar == [.recent, .shelf] && IslandTab.home == .recent)
     Preferences.forget(); island.tabsChanged()

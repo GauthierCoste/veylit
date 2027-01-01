@@ -582,6 +582,13 @@ private struct TabPill: View {
         .buttonStyle(PressScaleStyle())
         .accessibilityLabel(tab.title)
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .contextMenu {
+            Button("Hide \(tab.title)") { IslandSwitch.set(tab.pane, false) }
+                .disabled(!IslandSwitch.isOn(tab.pane) || IslandSwitch.isLast(tab.pane))
+            Button("\(tab.title) Settings…") { AppDelegate.shared?.openSettings(pane: tab.pane) }
+            Divider()
+            Button("Arrange Tabs…") { AppDelegate.shared?.openSettings(pane: .tabs) }
+        }
     }
     private var badge: Bool {
         guard !selected else { return false }

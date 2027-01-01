@@ -240,13 +240,14 @@ struct IslandSwitch: View {
         return island.tabsOn.contains(tab)
     }
 
+    @MainActor static func isLast(_ pane: SettingsPane) -> Bool { isOn(pane) && pane.tab.map { IslandModel.shared.tabs == [$0] } ?? false }
+
     private var recorded: Bool { pane == .clips ? copies : pane == .recent ? undo : true }
-    private var isLast: Bool { Self.isOn(pane) && pane.tab.map { IslandModel.shared.tabs == [$0] } ?? false }
 
     /// Why it's greyed out, or still there after being turned off.
     var note: String? {
         if !recorded { return pane == .clips ? "Needs “Save what I copy”." : "Needs “Save what I close and move”." }
-        if isLast { return "The island needs at least one tab." }
+        if Self.isLast(pane) { return "The island needs at least one tab." }
         if pane == .notes { return "The button in the island, and ⌃⌥N." }
         guard !Self.isOn(pane), let tab = pane.tab, tab.available else { return nil }
         if IslandModel.shared.tabs == [tab] { return "The island needs at least one tab, so this one is there." }
@@ -263,7 +264,7 @@ struct IslandSwitch: View {
             Text("Show in the island")
             if let note { Text(note) }
         }
-        .disabled(!recorded || isLast)
+        .disabled(!recorded || Self.isLast(pane))
     }
 
     @MainActor static func set(_ pane: SettingsPane, _ on: Bool) {
