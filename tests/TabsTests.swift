@@ -101,5 +101,24 @@ MainActor.assumeIsolated {
     check("unless you'd rather keep your order", island.bar == [.recent, .media, .clips, .focus, .shelf])
     Preferences.forget(); island.tabsChanged()
 
+    // The tab the island opens on
+    let live = LiveCenter.shared
+    @MainActor func opening(_ on: OpensOn) -> IslandTab { P.set(on.rawValue, "opensOn"); reopen(); return island.openingTab }
+    check("usually what's playing", P.opensOn == .now && island.openingTab == .media)
+    island.select(.shelf); island.select(.devices); island.tab = .focus
+    check("the last one you picked, not Devices or where the island went by itself, got \(island.openingTab)", opening(.last) == .shelf)
+    island.select(.devices, picked: false); island.select(.home, picked: false)
+    check("closing Devices picks nothing", opening(.last) == .shelf)
+    IslandTab.shelf.show(false)
+    check("or home once it's hidden", opening(.last) == .home)
+    IslandTab.shelf.show(true); IslandTab.arrange([.recent, .clips])
+    check("the first tab is Now Playing while something plays", opening(.first) == .media)
+    P.set(false, "nowPlayingFirst")
+    check("or always the same one", opening(.first) == .recent)
+    live.alarmRinging = true
+    check("a ringing alarm comes before any choice", OpensOn.allCases.allSatisfy { opening($0) == .today })
+    live.stopAlarm()
+    Preferences.forget(); island.tabsChanged()
+
     print(failed == 0 ? "All tab order checks passed." : "\(failed) failed."); exit(failed == 0 ? 0 : 1)
 }

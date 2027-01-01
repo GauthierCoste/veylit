@@ -5,7 +5,7 @@ import SwiftUI
 
 enum Preferences {
     static let reset = Module.allCases.map(\.key) + [
-        "clipsTab", "shelfTab", "focusTab", "undoTab", "tabOrder", "nowPlayingFirst", "preferredDisplay", "alwaysVisible", "haptics", "islandStyle", "compactIsland", "headerBelowNotch", "restingWidthScale", "pet", "petWalks",
+        "clipsTab", "shelfTab", "focusTab", "undoTab", "tabOrder", "nowPlayingFirst", "opensOn", "preferredDisplay", "alwaysVisible", "haptics", "islandStyle", "compactIsland", "headerBelowNotch", "restingWidthScale", "pet", "petWalks",
         "hoverExpand", "trackPeek", "gestures", "idleMeeting", "tips", "idleClock",
         "spacesTab", "spacesDrag", "spacesPictures",
         "livingLight", "livingLightPower", "livingLightWake", "livingLightMoments", "livingLightCopies", "livingLightLocked", "livingLightDark", "wakeStyle",

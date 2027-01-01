@@ -287,9 +287,9 @@ final class IslandController {
         collapseWork?.cancel()
         model.orderTabs()
         if model.mode != .expanded {
-            // Open on whatever matters right now, unless the person just picked a tab.
+            // Unless the person just picked a tab.
             if !model.userChoseTab {
-                var tab = model.peek == .device ? IslandTab.devices : (model.peek == .activity ? .today : model.relevantTab)
+                var tab = model.peek == .device ? IslandTab.devices : (model.peek == .activity ? .today : model.openingTab)
                 if model.peek == nil, tab != .today, Help.announce() { tab = .help }
                 if !tab.available { tab = .home }
                 if model.tab != tab { model.tab = tab }
@@ -310,8 +310,10 @@ final class IslandController {
         model.tab = tab
         model.userChoseTab = true
         expand(pinned: pinned)
-        if pinned && (tab == .focus || tab == .today) { panel.makeKey() }
+        if pinned { typeIfNeeded() }
     }
+
+    private func typeIfNeeded() { if model.tab == .focus || model.tab == .today { panel.makeKey() } }
 
     /// When the note or clipboard window closes, AppKit hands the keyboard to the notch, which has
     /// nothing to type in while it's closed. This passes it on to the app you were in.
@@ -322,8 +324,8 @@ final class IslandController {
 
     func toggle() {
         if model.mode == .expanded { return collapse() }
-        if Help.announce() { return open(.help) }
-        open(model.tab == .help ? model.relevantTab : model.tab)
+        expand(pinned: true)
+        typeIfNeeded()
     }
 
     func collapse() {

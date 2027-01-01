@@ -202,6 +202,7 @@ final class IslandModel {
     var nudge: CGFloat = 0           // horizontal swipe feedback
     var tabForward = true
     @ObservationIgnored var userChoseTab = false
+    @ObservationIgnored private var lastPicked: IslandTab?
     /// Something was playing when the island opened.
     private(set) var mediaFirst = false
 
@@ -364,6 +365,16 @@ final class IslandModel {
         return tab == .devices || tab == .help || !tab.available ? .home : tab
     }
 
+    /// The tab to open on when nobody asked for one. A ringing alarm can only be stopped in Today.
+    var openingTab: IslandTab {
+        if LiveCenter.shared.alarmRinging { return .today }
+        switch P.opensOn {
+        case .now: return relevantTab
+        case .last: return lastPicked.flatMap { $0.available ? $0 : nil } ?? .home
+        case .first: return bar.first ?? .home
+        }
+    }
+
     /// The tabs in the order they show.
     var bar: [IslandTab] {
         let all = IslandTab.bar
@@ -417,11 +428,12 @@ final class IslandModel {
 
     func clearPeek() { peekWork?.cancel(); peek = nil }
 
-    func select(_ newTab: IslandTab) {
+    func select(_ newTab: IslandTab, picked: Bool = true) {
         guard newTab != tab, newTab.available else { return }
         func place(_ tab: IslandTab) -> Int { bar.firstIndex(of: tab) ?? bar.count }
         tabForward = place(newTab) > place(tab)
         userChoseTab = true
+        if picked, IslandTab.choices.contains(newTab) { lastPicked = newTab }
         withAnimation(Motion.pick(Motion.morph)) { tab = newTab }
     }
 

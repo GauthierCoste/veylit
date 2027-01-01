@@ -8,6 +8,19 @@ extension P {
     static var shelfTab: Bool { bool("shelfTab", true) }
     static var undoTab: Bool { undo && bool("undoTab", true) }
     static var nowPlayingFirst: Bool { bool("nowPlayingFirst", true) }
+    static var opensOn: OpensOn { OpensOn(rawValue: defaults.string(forKey: "opensOn") ?? "") ?? .now }
+}
+
+/// The tab the island opens on.
+enum OpensOn: String, CaseIterable {
+    case now, last, first
+    var title: String {
+        switch self {
+        case .now: return "What's happening now"
+        case .last: return "The last tab I used"
+        case .first: return "The first tab"
+        }
+    }
 }
 
 extension IslandTab {

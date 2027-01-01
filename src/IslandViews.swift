@@ -609,7 +609,7 @@ private struct StatusButton: View {
     var body: some View {
         let sys = SystemModel.shared
         let audio = DevicesModel.shared.connectedAudio
-        Button { IslandModel.shared.select(selected ? .home : .devices) } label: {
+        Button { IslandModel.shared.select(selected ? .home : .devices, picked: false) } label: {
             HStack(spacing: 6) {
                 if let audio {
                     Image(systemName: audio.symbol).font(.system(size: 11, weight: .semibold))
